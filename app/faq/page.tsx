@@ -72,12 +72,12 @@ const FAQ: FAQGroup[] = [
       {
         id: 'star',
         q: 'What do the stars do?',
-        a: 'Starring a model adds it to your watchlist. It needs a free account, which can watch three models; paid plans watch more. Watched models appear in a card above the leaderboards with their place on each board, and you can select one to follow it through the layout. Starring also switches on email for that model: a weekly summary of what changed, and an alert when its measured coding score is five or more points below its score a week earlier, or when a task-level regression is open. Paid plans can change the five-point threshold. Manage both on the [watchlist](/watchlist) page. No account yet? [Create a free account to start a watchlist](/auth/signup?callbackUrl=%2Fwatchlist).',
+        a: 'Starring a model adds it to your watchlist. It needs a plan. Watched models appear in a card above the leaderboards with their place on each board, and you can select one to follow it through the layout. Starring also switches on email for that model: a weekly summary of what changed, and an alert when its measured coding score is five or more points below its score a week earlier, or when a task-level regression is open. Paid plans watch more models and can change the five-point threshold. Manage both on the [watchlist](/watchlist) page. No account yet? [See the plans](/pricing).',
       },
       {
         id: 'period',
         q: 'What do Latest, 24H, 7D and 1M mean?',
-        a: 'Latest is each model\'s newest score, as it lands, and is part of the paid plans. The others are the average of the real measurements in that window; modelled or placeholder values are never included. The 24-hour, 7-day and 1-month views are free with an account.',
+        a: 'Latest is each model\'s newest score, as it lands, and is part of the paid plans. The others are the average of the real measurements in that window; modelled or placeholder values are never included. The 24-hour, 7-day and 1-month views come with any plan.',
       },
       {
         id: 'quick-answers',
@@ -113,7 +113,7 @@ const FAQ: FAQGroup[] = [
       {
         id: 'free',
         q: 'Is AI Stupid Level free to use?',
-        a: 'Everything needed to judge the models is free. A free account opens all four leaderboards over the last 24 hours, 7 days and 30 days, and adds a watchlist of three models, with email alerts and a weekly summary. Model pages, the methodology and how fresh each measurement is need no account at all.\n\nPaid plans add the newest run the moment it lands (the Latest view), the drift monitor and the analysis under the boards (Quick answers, the heatmap, the radar and price-performance), full history, the drift curve and measure breakdown behind an alert, more watched models, exports, custom alert thresholds and team features. The [Data API](/api-docs) has a free tier too, with a key. Subscriptions and paid API tiers help pay for the benchmark runs. No AI vendor pays us anything. [Create a free account](/auth/signup?callbackUrl=%2F): no card needed.',
+        a: 'No — using it needs a plan. The leaderboards, every model page, the methodology and how fresh each measurement is are open to read with no account at all, but the tools on top — the newest run the moment it lands (the Latest view), the drift monitor and the analysis under the boards (Quick answers, the heatmap, the radar and price-performance), full history, the drift curve and measure breakdown behind an alert, a watchlist with email alerts, the Smart Router, exports, custom alert thresholds and team features — come with a plan. Subscriptions and paid API tiers help pay for the benchmark runs; no AI vendor pays us anything. [See the plans](/pricing).',
       },
     ],
   },
@@ -175,7 +175,7 @@ const FAQ: FAQGroup[] = [
       {
         id: 'api',
         q: 'Do you have an API?',
-        a: `Yes. The Data API at /api/v1 returns current rankings with confidence intervals, history and the models currently degrading. It needs a free key from [Data API keys](/account/data-keys), sent as an Authorization header. Free keys get ${apiLimit('free')} requests a day, Pro ${apiLimit('pro')}, Developer ${apiLimit('developer')} and Teams ${apiLimit('teams')}. Keys became necessary after the open version was used to republish our rankings elsewhere. The full reference is at [/api-docs](/api-docs).\n\n[Create a free account and a Data API key](/auth/signup?callbackUrl=%2Faccount%2Fdata-keys); the key takes about thirty seconds to create.`,
+        a: `Yes. The Data API at /api/v1 returns current rankings with confidence intervals, history and the models currently degrading. Every plan comes with a Data API key, sent as an Authorization header: Pro ${apiLimit('pro')} requests a day, Developer ${apiLimit('developer')} and Teams ${apiLimit('teams')}. Keys became necessary after the open version was used to republish our rankings elsewhere. The full reference is at [/api-docs](/api-docs).\n\n[See the plans](/pricing); a Data API key takes about thirty seconds to create once you are signed in.`,
       },
       {
         id: 'intervals',

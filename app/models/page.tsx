@@ -35,7 +35,7 @@ const CADENCE = 'coding every four hours, reasoning and tool use daily, with an 
 const OPENNESS = 'The methodology is public — every weight, statistical test and drift constant. The test tasks are private, so no lab can train on them.';
 const FREE = PLANS.free;
 const n = (x: number) => x.toLocaleString('en-US');
-const FREE_TIER = `Free account: every ranking over 24 hours, 7 days and ${FREE.historyDays} days, a ${FREE.watchedModels}-model watchlist with email alerts, ${n(FREE.routerRequestsPerMonth)} routed requests a month and a Data API key. No card.`;
+const FREE_TIER = `From $${PLANS.pro.priceMonthly}/mo: every category ranking with the newest run as it lands, a ${PLANS.pro.watchedModels}-model watchlist with email alerts, ${n(PLANS.pro.routerRequestsPerMonth)} routed requests a month and a Data API key.`;
 const SUITES: BoardKey[] = ['coding', 'reasoning', 'tooling'];
 const TITLE_PART_MAX = TITLE_MAX - TITLE_SUFFIX.length; // 42
 
@@ -229,7 +229,7 @@ export default async function ModelsIndexPage() {
             actions={(
               <CtaRow>
                 <LeaderboardCta cta="models-final-leaderboard" />
-                <RouterCta cta="models-final-router" label="Let the router pick the best-placed model →" sub={`Routes across every vendor on the board, on your own provider keys · ${n(FREE.routerRequestsPerMonth)} requests a month free`} />
+                <RouterCta cta="models-final-router" label="Let the router pick the best-placed model →" sub={`Routes across every vendor on the board, on your own provider keys · zero token markup`} />
               </CtaRow>
             )}
           />
@@ -290,7 +290,7 @@ export default async function ModelsIndexPage() {
               <Link href="/fastest-ai-model">speed</Link>. Whether a model is slipping is answered on <Link href="/is-ai-getting-worse">is AI getting worse</Link>.
             </p>
           </RdProse>
-          <RouterCta cta="models-compare-router" label="Let the router pick the best-placed model →" sub={`One OpenAI-compatible endpoint, your own provider keys, ${n(FREE.routerRequestsPerMonth)} requests a month free · no card`} />
+          <RouterCta cta="models-compare-router" label="Let the router pick the best-placed model →" sub={`One OpenAI-compatible endpoint, your own provider keys, zero token markup`} />
         </RdSection>
 
         <RdSection id="how" n={num('how')} title="How are the models tested and ranked?">

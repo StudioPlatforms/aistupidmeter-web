@@ -23,6 +23,83 @@ export const PITCH: Record<Plan, string> = {
   legacy_pro: '',
 };
 
+/**
+ * A plan in a handful of words, for a compact chooser row (sign-up, /subscribe). What you get, said
+ * as a gain, with every number from the plan table.
+ */
+export function tagline(p: Plan): string {
+  const e = PLANS[p];
+  switch (p) {
+    case 'pro': return `The live leaderboard in full, with alerts on ${fmt(e.watchedModels)} models`;
+    case 'developer': return `The Smart Router in production: ${fmt(e.routerRequestsPerMonth)} requests every month`;
+    case 'teams': return `${fmt(e.seats)} editors, ${fmt(e.projects)} projects, single sign-on and an audit trail`;
+    default: return PITCH[p];
+  }
+}
+
+export type BillingInterval = 'monthly' | 'annual';
+
+/**
+ * How a plan's price is shown everywhere a plan is offered (the pricing cards, the sign-up chooser,
+ * /subscribe), so the surfaces can never quote different figures. The rule (2026-11-26): say
+ * what the customer gains. The headline is the price per month; an annual plan then says what it is
+ * billed at and how many months that makes free. `today` is what the card is charged at checkout.
+ */
+export interface PlanPrice {
+  /** "$10": the monthly price, or the annual price spread over twelve months. */
+  amount: string;
+  /** Monthly figure as a number, for an animated change between billing periods. */
+  perMonth: number;
+  /** "billed $120 a year" | "billed monthly". */
+  billed: string;
+  /** "2 months free" on an annual plan (or "save $24" when the saving is not whole months). */
+  gain: string | null;
+  /** What is charged at checkout: "$120" or "$12". */
+  today: string;
+  /** "a year" | "a month": the period `today` covers. */
+  period: string;
+  /** Teams: the monthly price per included editor, e.g. "$21.50". Null for single-seat plans. */
+  perSeat: string | null;
+}
+
+export function planPrice(p: Plan, interval: BillingInterval): PlanPrice | null {
+  const e = PLANS[p];
+  if (e.priceMonthly === null || e.priceMonthly === 0) return null;
+  const annual = interval === 'annual' && e.priceAnnual !== null && e.priceAnnual > 0;
+  const perMonth = annual ? (e.priceAnnual as number) / 12 : e.priceMonthly;
+  let gain: string | null = null;
+  if (annual) {
+    const saving = e.priceMonthly * 12 - (e.priceAnnual as number);
+    const months = saving / e.priceMonthly;
+    if (saving > 0) gain = Number.isInteger(months) ? `${months} months free` : `save ${money(saving)}`;
+  }
+  return {
+    amount: money(perMonth),
+    perMonth,
+    billed: annual ? `billed ${money(e.priceAnnual as number)} a year` : 'billed monthly',
+    gain,
+    today: money(annual ? (e.priceAnnual as number) : e.priceMonthly),
+    period: annual ? 'a year' : 'a month',
+    perSeat: !isUnlimited(e.seats) && e.seats > 1 ? money(perMonth / e.seats) : null,
+  };
+}
+
+/**
+ * The four lines a plan chooser shows (sign-up, /subscribe): the same sentences as the pricing
+ * card, picked so the Smart Router allowance is always among them. The indices are positions in
+ * highlights(p).items below: reorder that list and re-check these.
+ */
+const CHOOSER_PICKS: Partial<Record<Plan, number[]>> = {
+  pro: [0, 1, 2, 7],
+  developer: [0, 1, 2, 3],
+  teams: [0, 1, 3, 7],
+};
+export function chooserHighlights(p: Plan): { lead?: string; items: string[] } {
+  const h = highlights(p);
+  const picks = CHOOSER_PICKS[p];
+  return { lead: h.lead, items: picks ? picks.map(i => h.items[i]).filter(Boolean) : h.items.slice(0, 4) };
+}
+
 /** What each card lists, derived from the plan table so a changed limit shows up here too. */
 export function highlights(p: Plan): { lead?: string; items: string[] } {
   const e = PLANS[p];
@@ -33,7 +110,8 @@ export function highlights(p: Plan): { lead?: string; items: string[] } {
     case 'free': return { items: [
       `${fmt(e.watchedModels)} tracked models, with email alerts`, `${e.historyDays} days of history`, 'Every category ranking', router, dataApi,
     ] };
-    case 'pro': return { lead: 'Everything in Free, plus', items: [
+    case 'pro': return { items: [
+      'Every category ranking, with the newest run the moment it finishes',
       `${fmt(e.watchedModels)} tracked models and custom alert thresholds`, 'The drift monitor, quick answers, heatmap, radar and price-performance',
       'Full history and the drift diagnosis behind every change',
       'Calibration and cheaper-substitute analysis', 'Context-rot pilot: long-context accuracy up to 1M tokens',

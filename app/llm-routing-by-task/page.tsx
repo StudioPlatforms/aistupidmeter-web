@@ -8,7 +8,7 @@ import { AsOf } from '@/components/seo/Verdict';
 import { Faq, type FaqItem } from '@/components/seo/pair/Faq';
 import { LivePicks } from '@/components/seo/routers/RouterBlocks';
 import {
-  CADENCE, FREE_ROUTER, ROUTER_APP_ID, ROUTER_BASE_URL, VALUE_FLOOR_POINTS, listJoin, word,
+  CADENCE, ROUTER_APP_ID, ROUTER_BASE_URL, VALUE_FLOOR_POINTS, listJoin, word,
 } from '@/components/seo/routers/routers-data';
 import {
   BOARDS, LONG_SESSION_MESSAGES, MATCH_RULES, MAX_TOOL_NAMES_READ, MIN_CODE_WORDS, MIN_CODING_TOOLS, ROUTING_PUBLISHED_ISO,
@@ -134,7 +134,7 @@ export default async function LlmRoutingByTaskPage(): Promise<React.JSX.Element>
         final={(
           <RdFinal
             title="Send each task to the model for it"
-            lead={`Free includes ${FREE_ROUTER}.`}
+            lead="Your own provider keys, zero token markup, on every provider and every mode."
             actions={(
               <CtaRow>
                 <RouterCta cta="llm-routing-by-task-final-key" />

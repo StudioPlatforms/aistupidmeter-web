@@ -11,6 +11,7 @@ import {
   CATEGORY_BLURB, CATEGORY_LABEL, CATEGORY_ORDER, COST_FAQ, DOCS_INTEGRATIONS_PATH, DOCS_STRATEGIES_PATH, INTEGRATIONS, INTEGRATIONS_PATH,
   INTEGRATION_SLUGS, KEY_PLACEHOLDER, ROUTER_BASE_URL, TOOL_SETTINGS, integrationLabel, integrationPath, integrationsOf, type FaqEntry,
 } from '@/lib/integrations';
+import { DIFY_PLUGIN_URL, DIFY_SETUP_URL } from '@/lib/partner-links';
 import { IntegrationFaq } from './IntegrationBlocks';
 import { RichText, plainText } from './RichText';
 import { HUB_DESCRIPTION, HUB_LEAD, HUB_TITLE } from './integrations-meta';
@@ -31,7 +32,7 @@ const TOC = [
 ];
 const num = (id: string) => tocNumber(TOC, id);
 
-/** The docs' "Built in" list (Integrations pane), package name → what it is. */
+/** The docs' "Built in" list (Integrations pane), package name → what it is ([label](href) links allowed, see RichText). */
 const BUILT_IN: [string, string][] = [
   ['n8n-nodes-aistupidlevel', 'n8n. A node for chat, routing and benchmark data, plus an AI Stupid Level Chat Model for the AI Agent. Install it from Settings → Community Nodes.'],
   ['@aistupidlevel/mcp', 'MCP server, listed in the official MCP Registry. Rankings, drift, incidents, route previews and router answers as tools in Claude, Cursor, VS Code and any MCP client.'],
@@ -40,7 +41,7 @@ const BUILT_IN: [string, string][] = [
   ['@aistupidlevel/dsh-provider', 'DeepSeek Harness plugin bundle: adds AI Stupid Level as a provider route with the routing modes as models.'],
   ['@aistupidlevel/openclaw-provider', 'OpenClaw provider plugin on ClawHub: the routing modes as OpenClaw models, with a live model list.'],
   ['aistupidlevel (Hermes)', 'Hermes Agent provider plugin in the official Hermes plugin catalog: hermes plugins install aistupidlevel.'],
-  ['AI Stupid Level (Dify)', 'Dify model provider plugin on the Dify Marketplace, with the routing modes as models.'],
+  ['AI Stupid Level (Dify)', `Dify model provider plugin [on the Dify Marketplace](${DIFY_PLUGIN_URL}), with the routing modes as models. [Dify’s model provider guide](${DIFY_SETUP_URL}) shows where to install it and enter your router key.`],
   ['AI Stupid Level (RAGFlow)', 'RAGFlow model provider: pick it under Model providers and paste your router key.'],
   ['@aistupidlevel/pi-provider', 'Pi provider extension: the routing modes as Pi models, with the model that answered in the footer.'],
   ['lfx-aistupidlevel', 'Langflow model provider and component: AI Stupid Level in the Language Model and Agent pickers.'],
@@ -109,7 +110,7 @@ export default async function IntegrationsHub() {
       final={(
         <RdFinal
           title="One key, every tool"
-          lead="A free account gives you a router key, the Providers page for your own keys, and the request allowance. No card."
+          lead="A plan gives you a router key, the Providers page for your own keys, and your request allowance."
           actions={(
             <CtaRow className="is-stack">
               <RouterCta cta="integrations-final-key" />
@@ -180,7 +181,7 @@ export default async function IntegrationsHub() {
         title="Ready-made integrations: packages and plugins"
         lead={<>Published packages that add AI Stupid Level as a provider, from the <Link href={DOCS_INTEGRATIONS_PATH}>Integrations section of the docs</Link>. Use your router key wherever a tool asks for an API key, and a routing mode as the model.</>}
       >
-        <RdFacts rows={BUILT_IN.map(([k, v]): [ReactNode, ReactNode] => [<code key={k}>{k}</code>, v])} />
+        <RdFacts rows={BUILT_IN.map(([k, v]): [ReactNode, ReactNode] => [<code key={k}>{k}</code>, <RichText key={`${k}-text`} text={v} />])} />
       </RdSection>
 
       <RdSection id="faq" n={num('faq')} title="Questions about connecting tools to the Smart Router">

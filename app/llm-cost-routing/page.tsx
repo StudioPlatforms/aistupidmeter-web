@@ -9,7 +9,7 @@ import { AsOf } from '@/components/seo/Verdict';
 import { Faq, type FaqItem } from '@/components/seo/pair/Faq';
 import { LivePicks } from '@/components/seo/routers/RouterBlocks';
 import {
-  CADENCE, FREE_ROUTER, PAID_ROUTER, ROUTER_APP_ID, VALUE_FLOOR_POINTS,
+  CADENCE, PAID_ROUTER, ROUTER_APP_ID, VALUE_FLOOR_POINTS,
 } from '@/components/seo/routers/routers-data';
 import {
   COST_MODES, COST_SAMPLE, ROUTING_PUBLISHED_ISO, SWITCH_COST_DEFAULT_USD, exploreLinks, relatedGuides,
@@ -85,7 +85,7 @@ export default async function LlmCostRoutingPage(): Promise<React.JSX.Element> {
     },
     {
       q: 'Does the router add a cost per token?',
-      a: `No. Requests go out with your own provider keys and each provider bills you at its own list price. Plans count routed requests instead. Free includes ${FREE_ROUTER}. ${PAID_ROUTER}. [BYOK LLM router](/byok-llm-router) covers the keys, and [plans and prices](/pricing) the rest.`,
+      a: `No. Requests go out with your own provider keys and each provider bills you at its own list price. Plans count routed requests instead. ${PAID_ROUTER}. [BYOK LLM router](/byok-llm-router) covers the keys, and [plans and prices](/pricing) the rest.`,
     },
     {
       q: 'Which prompt router is best on price?',
@@ -139,7 +139,7 @@ export default async function LlmCostRoutingPage(): Promise<React.JSX.Element> {
         final={(
           <RdFinal
             title="Route on what a result costs"
-            lead={`Free includes ${FREE_ROUTER}.`}
+            lead="Your own provider keys, zero token markup, on every provider and every mode."
             actions={(
               <CtaRow>
                 <RouterCta cta="llm-cost-routing-final-key" />
@@ -249,7 +249,7 @@ export default async function LlmCostRoutingPage(): Promise<React.JSX.Element> {
             </>],
             ['What was spent', <>
               <code>GET /v1/usage</code> returns the month’s requests used and included, and the key’s budget and spend. The
-              dashboard keeps the model, tokens and cost of each request, for {PLANS.free.routerDiagnosticDays} days on Free and{' '}
+              dashboard keeps the model, tokens and cost of each request, for {PLANS.pro.routerDiagnosticDays} days on {planName('pro')} and{' '}
               {PLANS.developer.routerDiagnosticDays} on {planName('developer')}.
             </>],
           ]} />

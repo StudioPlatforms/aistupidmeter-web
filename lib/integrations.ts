@@ -157,7 +157,7 @@ const CREDITS_PER_10K = Math.round((10_000 / ROUTER_CREDITS.requestsPerUsd) * 10
 /** The help page's cost answer, with the numbers read from the plan table. */
 export const COST_FAQ: FaqEntry = {
   q: 'Does this cost extra?',
-  a: `No. You pay the providers directly for tokens, with your own keys; the router adds nothing to token prices. The Free plan includes ${n(FREE.routerRequestsPerMonth)} routed requests a month (${PLANS.pro.label} ${n(PLANS.pro.routerRequestsPerMonth)}, ${PLANS.developer.label} ${n(PLANS.developer.routerRequestsPerMonth)}, ${PLANS.teams.label} ${n(PLANS.teams.routerRequestsPerMonth)}), and prepaid credits cover any beyond that at $${CREDITS_PER_10K} per 10,000. Only successful requests count. No card for the Free plan.`,
+  a: `No. You pay the providers directly for tokens, with your own keys; the router adds nothing to token prices. Plans count routed requests a month — ${PLANS.pro.label} ${n(PLANS.pro.routerRequestsPerMonth)}, ${PLANS.developer.label} ${n(PLANS.developer.routerRequestsPerMonth)}, ${PLANS.teams.label} ${n(PLANS.teams.routerRequestsPerMonth)} — and prepaid credits cover any beyond that at $${CREDITS_PER_10K} per 10,000. Only successful requests count.`,
 };
 
 /** Help centre, Quick start, step 01. */
@@ -176,7 +176,7 @@ const STEP_PROVIDERS: Step = {
 export const GETS_ROUTED: [string, Rich][] = [
   ['Routing on benchmark results', 'A routing mode as the model name sends each request to the model placing highest on the relevant board — coding, reasoning or tool use — ranked on an average of its recent benchmark runs, never a single run. Statistically tied leaders are split by your tie-break preference: measured cost per task by default. Drift-aware routing moves a model whose drift detector has fired for that skill behind every unflagged model.'],
   ['Your own provider keys', 'You pay OpenAI, Anthropic, Google, DeepSeek, Moonshot AI (Kimi) or Z.ai (GLM) directly for tokens. Provider keys are encrypted at rest (AES-256-GCM) and never shown again.'],
-  ['No token markup', `The router adds nothing to token prices. Free includes ${n(FREE.routerRequestsPerMonth)} routed requests a month, and only successful requests count.`],
+  ['No token markup', `The router adds nothing to token prices, and only successful requests count against your plan.`],
   ['The model that answered, every time', 'Every response carries `X-AISM-Model` and `X-AISM-Reasoning`: which model answered and why, including any fallback. If the chosen model fails before answering, the router tries your own fallback order, then up to 2 automatic fallbacks from different providers.'],
 ];
 
@@ -184,7 +184,7 @@ export const GETS_ROUTED: [string, Rich][] = [
 export const GETS_PASSTHROUGH: [string, Rich][] = [
   ['A native Anthropic Messages passthrough', '`POST /v1/messages` forwards Claude Code’s requests to Anthropic with your Anthropic key, for the Claude model Claude Code names, and returns the native Anthropic response format — not an OpenAI translation.'],
   ['One key for every tool', 'The same `aism_` key serves Claude Code and every OpenAI-compatible tool you connect. Your Anthropic key is stored once under Providers, encrypted at rest (AES-256-GCM) and never shown again.'],
-  ['No token markup', `The router adds nothing to token prices. Free includes ${n(FREE.routerRequestsPerMonth)} routed requests a month, and only successful requests count.`],
+  ['No token markup', `The router adds nothing to token prices, and only successful requests count against your plan.`],
   ['Allowance, budgets and request logs', 'Your plan allowance, budgets and request logs apply as on the other endpoints. Token counting, `POST /v1/messages/count_tokens`, is free at Anthropic and is not counted against your plan.'],
 ];
 
@@ -558,8 +558,8 @@ aider --model openai/auto-coding`,
         },
       },
       {
-        heading: 'Optional: tell Aider the router’s limits',
-        body: 'A `.aider.model.metadata.json` next to your project gives Aider the routing mode’s context and output limits, so its own accounting matches the router.',
+        heading: 'Optional: sizes for Aider’s own token accounting',
+        body: 'A `.aider.model.metadata.json` next to your project gives Aider a context size and an output size to count against. They are Aider’s settings, not limits the router sets: each request is limited by the model that answers it.',
         code: {
           lang: 'json',
           title: '.aider.model.metadata.json',
@@ -578,7 +578,7 @@ aider --model openai/auto-coding`,
     modes: ['auto-coding', 'auto-value-coding', 'auto-best'],
     caveats: [
       'The model takes the `openai/` prefix: `aider --model openai/auto-coding`. Any routing mode or real model id works after the prefix.',
-      'Limits for the metadata file: 262,144 input tokens and 64,000 output tokens per request on the routing modes.',
+      'The metadata file’s figures (262,144 input and 64,000 output tokens in the sample) are for Aider’s own accounting. The router sets no context or output limit of its own: each request is limited by the model that answers it.',
       'Streaming is real: text arrives as the model writes it (`X-AISM-Streaming-Mode: native`).',
       'Text only: a request with images, audio or files gets a `400 unsupported_content`.',
     ],
@@ -589,7 +589,7 @@ aider --model openai/auto-coding`,
       },
       {
         q: 'Do I need .aider.model.metadata.json?',
-        a: 'It is optional. The file tells Aider the routing mode’s limits, 262,144 input tokens and 64,000 output tokens, with `litellm_provider` set to `openai` and `mode` to `chat`, so Aider’s own token accounting matches what the router accepts.',
+        a: 'It is optional. The file gives Aider a context size and an output size for its own token accounting, 262,144 input tokens and 64,000 output tokens in the sample, with `litellm_provider` set to `openai` and `mode` to `chat`. The router does not enforce either figure: each request is limited by the model that answers it.',
       },
       COST_FAQ,
       {
@@ -760,7 +760,7 @@ AI Stupid Level Chat Model   plug into an AI Agent or LLM chain; every call,
       },
       {
         q: 'Which credential do I need?',
-        a: 'For chat and routing, the AI Stupid Level Router API credential with your `aism_` key. For rankings, drift and incidents, the AI Stupid Level Data API credential with a Data API key (`asl_live_…`) from [Data API keys](/account/data-keys). A Free account has both.',
+        a: 'For chat and routing, the AI Stupid Level Router API credential with your `aism_` key. For rankings, drift and incidents, the AI Stupid Level Data API credential with a Data API key (`asl_live_…`) from [Data API keys](/account/data-keys). Every plan has both.',
       },
       COST_FAQ,
       {
@@ -912,7 +912,7 @@ Model:    auto-coding`,
     modes: ['auto-coding', 'auto-tooling', 'auto-value-coding'],
     caveats: [
       'The router key is kept in the system keychain; the model list can live in `settings.json`.',
-      'The sample sets `max_tokens` to 262144, the routing modes’ context limit.',
+      'The sample sets `max_tokens`, the context size Zed lets itself use, to 262144. The router has no context limit of its own: each request is limited by the model that answers it.',
       'Streaming is real: text arrives as the model writes it (`X-AISM-Streaming-Mode: native`).',
       'Text only: a request with images, audio or files gets a `400 unsupported_content`.',
     ],
@@ -923,7 +923,7 @@ Model:    auto-coding`,
       },
       {
         q: 'What is max_tokens in the sample?',
-        a: 'The context size Zed may use for that model: 262144 tokens, the routing modes’ context limit (the same figure the Aider metadata sample uses as `max_input_tokens`). Output is capped at 64,000 tokens per request.',
+        a: 'The context size Zed may use for that model before it trims the conversation: 262144 tokens in the sample (the figure the Aider metadata sample uses as `max_input_tokens`). It is Zed’s setting, not a limit the router sets: each request is limited by the model that answers it, and its answer by that model’s own output limit.',
       },
       COST_FAQ,
       {

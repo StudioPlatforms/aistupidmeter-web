@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
+import { subscriptionRequired } from '@/lib/gate-api';
 
 import { backendUrlFor } from '@/lib/proxy-path';
 const API_URL = process.env.API_INTERNAL_URL || 'http://127.0.0.1:4000';
@@ -21,6 +22,11 @@ async function proxy(request: NextRequest, path: string[], method: 'GET' | 'POST
   const session = await auth();
   if (!isPublic && !session?.user?.id) {
     return NextResponse.json({ success: false, error: 'Please sign in first.' }, { status: 401 });
+  }
+  // Paid-only: funding a run is for accounts with a plan (lib/gate-api.ts). The public status stays public.
+  if (!isPublic) {
+    const wall = subscriptionRequired(session);
+    if (wall) return wall;
   }
   const internalToken = process.env.ROUTER_INTERNAL_TOKEN;
   if (!internalToken) {

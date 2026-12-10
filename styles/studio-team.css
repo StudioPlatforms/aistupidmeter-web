@@ -247,7 +247,8 @@
 .st .sw-key-quota .sw-s { margin: 0; }
 .st .sw-key-used { color: var(--lp-fg); font-weight: 600; }
 .st .sw-key-end { padding-top: 2px; }
-.st .sw-tiers { --min: 180px; }
+/* auto-fit, not the cards' default auto-fill: four tiers share the row instead of leaving an empty fifth track. */
+.st .sw-tiers { --min: 180px; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min)), 1fr)); }
 .st .sw-tier { gap: 4px; }
 .st .sw-tier .st-card-t { justify-content: space-between; }
 .st .sw-tier-n { margin-top: 6px; font-size: 13px; color: var(--lp-fg2); }

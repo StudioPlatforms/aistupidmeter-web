@@ -6,7 +6,7 @@ import JsonLd from '@/components/seo/JsonLd';
 import { Faq, type FaqItem } from '@/components/seo/pair/Faq';
 import { ClusterLinks, RouterList, RouterTable, VendorSources } from '@/components/seo/routers/RouterBlocks';
 import {
-  CADENCE, CHECKED, CHECKED_ISO, FREE_ROUTER, KEY_CIPHER, MODE_COUNT, OPENNESS, OPENROUTER, OTHERS, PUBLISHED_ISO, ROUTER_APP_ID,
+  CADENCE, CHECKED, CHECKED_ISO, KEY_CIPHER, MODE_COUNT, OPENNESS, OPENROUTER, OTHERS, PAID_ROUTER, PUBLISHED_ISO, ROUTER_APP_ID,
   aslEntry, cap, sourcesOf, word,
 } from '@/components/seo/routers/routers-data';
 import { breadcrumbLd, faqLd, graphLd, itemListLd, pageMeta, webPageLd } from '@/lib/seo';
@@ -74,7 +74,7 @@ export default async function BestAiRouterPage(): Promise<React.JSX.Element> {
     },
     {
       q: 'What is the best free AI router?',
-      a: `The Smart Router’s Free plan includes ${FREE_ROUTER}. Routing itself is not paywalled, and tokens are billed by each provider to your own account at its own list price. The free plans of the other routers on this page are listed with each one.`,
+      a: `The routers on this page that have a free plan are listed with what it covers. The Smart Router is a paid plan — ${PAID_ROUTER} — and adds no markup on tokens: each provider bills your own account at its own list price, and every plan gets every provider and every auto-* mode.`,
     },
     {
       q: 'What is the difference between an AI router and an AI gateway?',
@@ -137,7 +137,7 @@ export default async function BestAiRouterPage(): Promise<React.JSX.Element> {
         final={(
           <RdFinal
             title="Route on benchmark results"
-            lead={`Free includes ${FREE_ROUTER}.`}
+            lead="Your own provider keys, zero token markup, on every provider and every mode."
             actions={(
               <CtaRow>
                 <RouterCta cta="best-router-final-key" />
@@ -195,7 +195,7 @@ export default async function BestAiRouterPage(): Promise<React.JSX.Element> {
             ['Routes on test results', `Every model on the leaderboard runs the same coding, reasoning and tool-use tasks, ${CADENCE}. Each auto-* mode sends the request to the model placing highest on the board for that job, among the providers you hold keys for.`],
             ['Notices when a model changes', 'A drift detector per suite and an hourly canary watch every model. A model whose detector has fired, or that has an open canary incident, moves behind the healthy ones.'],
             ['Your keys at every volume', `Requests always go out with your own provider keys, stored with ${KEY_CIPHER}. Nothing is resold and nothing is added per token.`],
-            ['Free to start', `Free includes ${FREE_ROUTER}.`],
+            ['No token markup', `Each provider bills your own account at its own list price, and every plan gets every provider and every auto-* mode.`],
             ['Explains every pick', <>The <code>X-AISM-Reasoning</code> header names the model, the provider and the reason, including any model passed over for drift or an outage.</>],
           ]} />
           <RdProse>

@@ -79,8 +79,8 @@ export const planName = (plan: Plan): string =>
 
 /**
  * The Smart Router cards' price, from the plan table. Routing is in every plan, so a card quotes
- * where paid routing starts (Pro's monthly list price and allowance) and what Free already
- * includes. Until 2026-10-15 the cards quoted Developer's annual rate per month ("$20.83/mo billed
+ * where routing starts (Pro's monthly list price and allowance) and the no-markup promise.
+ * Until 2026-10-15 the cards quoted Developer's annual rate per month ("$20.83/mo billed
  * annually") without naming the plan — a figure none of the plan prices read as.
  */
 export const routerPrice = (): { price: string; plan: string; free: string } => {
@@ -88,7 +88,7 @@ export const routerPrice = (): { price: string; plan: string; free: string } => 
   return {
     price: fromMonthly(ENTRY_PAID_PLAN),
     plan: `${planName(ENTRY_PAID_PLAN)}, ${n(PLANS[ENTRY_PAID_PLAN].routerRequestsPerMonth)} requests a month`,
-    free: `Free includes ${n(PLANS.free.routerRequestsPerMonth)}`,
+    free: `Your own keys, zero token markup`,
   };
 };
 

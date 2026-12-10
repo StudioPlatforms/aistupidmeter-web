@@ -154,7 +154,7 @@ const FAQ: Array<[string, string]> = [
   ['Which providers and models do you cover?',
     'OpenAI, Anthropic, Google, DeepSeek, Moonshot AI (Kimi) and Z.ai (GLM). The router handles text, code and tool calls. It does not route images or audio, because we do not measure them and will not route what we do not measure.'],
   ['Why do I need an account to see the leaderboard?',
-    'A free account costs nothing and includes every category ranking over the last 24 hours, 7 days and 30 days, a three-model watchlist with email alerts, 1,000 routed requests a month and a Data API key. The newest run, as it lands, is part of the paid plans. Model pages, the methodology and the status page stay open to everyone.'],
+    'The full boards, the watchlist, the Smart Router and the Data API come with a plan. Model pages, the methodology and the status page stay open to everyone with no account, so you can check the method and the headline numbers before you subscribe. The newest run as it lands, and the analysis around the boards, are part of the paid plans.'],
 ];
 
 const MD_LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
@@ -315,9 +315,9 @@ export default async function Landing() {
                 </p>
                 <div className="lp-cta lp-intro" style={{ '--d': '.3s' } as CSSProperties}>
                   <Link className="lp-btn lp-btn-primary lp-btn-lg" href={SIGN_UP_ROUTER}>Get your router key <span className="lp-ar">→</span></Link>
-                  <Link className="lp-btn lp-btn-ghost lp-btn-lg" href={SIGN_IN}>Sign in for the full leaderboard</Link>
+                  <a className="lp-btn lp-btn-ghost lp-btn-lg" href="#pricing">See the plans</a>
                 </div>
-                <p className="lp-fine lp-intro" style={{ '--d': '.36s' } as CSSProperties}>Free account: every ranking, a 3-model watchlist and 1,000 routed requests a month. No card.</p>
+                <p className="lp-fine lp-intro" style={{ '--d': '.36s' } as CSSProperties}>Your own provider keys, zero token markup. See the plans below.</p>
               </div>
               {board
                 ? <RouteBoard rows={board} modelCount={modelCount} reveal />
@@ -342,7 +342,7 @@ export default async function Landing() {
               </div>
               <p className="lp-fine lp-intro" style={{ '--d': '.36s' } as CSSProperties}>
                 Building on AI? <a className="lp-fine-a" href="#assessment">We benchmark the models on your own work</a>, and keep it running.
-                Free account: every ranking, a 3-model watchlist and 1,000 routed requests a month. No card.
+                Your own provider keys, zero token markup. See the plans below.
               </p>
             </div>
             {board
@@ -401,11 +401,11 @@ export default async function Landing() {
               <p className="lp-kicker">Leaderboard</p>
               <h2 className="lp-h2" id="lp-top5-h">The five that lead each board.</h2>
               <p className="lp-lead">
-                Every model gets the same tasks and the same scoring. A free account shows every model on every board over
-                24 hours, 7 days and 30 days; a paid plan adds the scores from the newest run.
+                Every model gets the same tasks and the same scoring. A plan shows every model on every board over
+                24 hours, 7 days and 30 days, and adds the scores from the newest run as it lands.
               </p>
             </div>
-            <div className="lp-up"><TopFive data={topFive} signInHref={SIGN_IN} /></div>
+            <div className="lp-up"><TopFive data={topFive} signInHref={SIGN_IN} signUpHref={SIGN_UP} /></div>
           </div>
         </section>
       )}
@@ -629,7 +629,7 @@ export default async function Landing() {
           <div {...up()}>
             <p className="lp-kicker">Data API</p>
             <h2 className="lp-h3">Every score, as JSON.</h2>
-            <p className="lp-lead">Keyed access to scores, history, drift and incidents — for dashboards, CI gates and model reviews. Build against the free key at 10 requests a day; production tiers go up to 250,000 a day.</p>
+            <p className="lp-lead">Keyed access to scores, history, drift and incidents — for dashboards, CI gates and model reviews. Every plan includes a Data API key, from 10,000 requests a day up to 250,000.</p>
             <div className="lp-codecard">
               <div className="lp-cc-head"><b>GET /api/v1/models/:id/history</b><span>asl_ key</span></div>
               <pre className="lp-code"><span className="f">curl</span> https://aistupidlevel.info/api/v1/models/292/history?period=7d \{'\n'}  -H <span className="s">&quot;X-API-Key: $ASL_DATA_KEY&quot;</span></pre>
@@ -642,7 +642,7 @@ export default async function Landing() {
             <h2 className="lp-h3">Know before your users do.</h2>
             <p className="lp-lead">Pick the models you depend on. We tell you when one of them slips — by email, in a weekly summary, or by webhook into your own tools.</p>
             <ul className="lp-ticks">
-              <li><b>3 models free</b>, 20 on Pro and Developer, unlimited on Teams.</li>
+              <li><b>20 models on Pro and Developer</b>, unlimited on Teams.</li>
               <li><b>Email when a watched model falls 5 points</b> below where it was a week ago. Set your own thresholds on paid plans.</li>
               <li><b>A weekly summary</b> every Monday of what moved and what held.</li>
               <li><b>Signed webhooks</b> for regressions and budget thresholds, and a team watchlist that alerts everyone in the workspace.</li>
@@ -679,9 +679,9 @@ export default async function Landing() {
         <div className="lp-streaks" aria-hidden="true"><i /><i /><i /><i /></div>
         <div className="lp-wrap">
           <h2 className="lp-h2 lp-up">Stop guessing which model is best today.</h2>
-          <p {...up('.08s', 'lp-lead')}>Create a free account to see every ranking, watch three models and route your first 1,000 requests — with your own keys.</p>
+          <p {...up('.08s', 'lp-lead')}>See every ranking, watch the models you depend on, and route every request to the best model — with your own keys.</p>
           <div className="lp-cta lp-up" style={{ '--d': '.14s' } as CSSProperties}>
-            <Link className="lp-btn lp-btn-primary lp-btn-lg" href={SIGN_UP}>Create free account <span className="lp-ar">→</span></Link>
+            <Link className="lp-btn lp-btn-primary lp-btn-lg" href={SIGN_UP}>Create account <span className="lp-ar">→</span></Link>
             <Link className="lp-btn lp-btn-ghost lp-btn-lg" href={SIGN_IN}>Log in</Link>
           </div>
           <nav className="lp-explore lp-up" aria-label="Explore">

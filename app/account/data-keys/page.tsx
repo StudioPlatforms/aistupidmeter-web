@@ -3,14 +3,14 @@
 /**
  * Data API key management.
  *
- * Deliberately NOT wrapped in SubscriptionGuard: the free tier is the whole
- * point of this page. Third parties were reading the open endpoints for months
- * because the site advertised them as free, so the migration path has to be
- * something they can complete in thirty seconds without reaching for a card.
+ * Deliberately NOT wrapped in SubscriptionGuard: existing accounts that already hold a
+ * read-only key keep managing it here, and the guest view is the way in for everyone else.
+ * A Data API key now comes with a plan; the free tier is retired, so a key on a free account needs
+ * a plan to work (the API answers 402 plan_required). Existing keys are still managed here.
  *
- * Signed out, the page is a guest view: what the key is for, the free tier's limits from the
- * plan table, the quick start, and sign-up / sign-in that come back here. It used to show an
- * "Error … Retry" note, which read as an outage.
+ * Signed out, the page is a guest view: what the key is for, how to get one, the quick start,
+ * and sign-up / sign-in that come back here. It used to show an "Error … Retry" note, which
+ * read as an outage.
  *
  * Look: the studio shell (styles/studio.css, components/studio) plus styles/studio-team.css.
  */
@@ -120,25 +120,39 @@ export default function DataKeysPage() {
   const closeModal = () => { setShowCreateModal(false); setCreatedKey(null); setNewKeyName(''); setNewKeyUrl(''); };
 
   const usedToday = keys.reduce((sum, k) => sum + (k.usedToday || 0), 0);
-  const dailyLimit = keys.length > 0 ? Math.max(...keys.map(k => k.dailyLimit || 0)) : (tiers.free?.daily ?? DATA_API_LIMITS.free.daily);
-  const currentTier = keys[0]?.tier || 'free';
-  const free = DATA_API_LIMITS.free;
+  // A key carries its account's plan tier (the API keeps the two in step). With no key yet, show the
+  // plan's own tier: reading "free" off a missing key told paying customers they had no plan.
+  const planTier: string = (session?.user as any)?.entitlements?.dataApiTier || 'free';
+  const currentTier = keys[0]?.tier || planTier;
+  // The free tier is retired (the API answers 402 plan_required), so a key on it
+  // serves nothing. Decided only once the session and the keys have loaded, so it never flashes.
+  const retired = status === 'authenticated' && !loading && currentTier === 'free';
+  // A key cannot be created without a plan, so the page offers the plans instead of "Create key":
+  // once the keys have loaded, and before that for an account the session already knows has no plan.
+  const mustSubscribe = retired || (status === 'authenticated' && loading && planTier === 'free');
+  const limitsOf = (tier: string) =>
+    tiers[tier] ?? (DATA_API_LIMITS as Record<string, { daily: number; perMinute: number; label: string }>)[tier];
+  const dailyLimit = retired ? 0
+    : keys.length > 0 ? Math.max(...keys.map(k => k.dailyLimit || 0))
+    : (limitsOf(currentTier)?.daily ?? 0);
 
   return (
     <RouterLayout>
       <PageHead
         kicker="Data API"
         title="Data API keys"
-        lead="Free programmatic access to live benchmark data."
+        lead="Programmatic access to live benchmark data."
         actions={guest ? (
           <>
             <a href="/api-docs" className="st-btn">API docs {ar}</a>
-            <Link href={SIGNUP} className="st-btn is-primary" data-cta="data-keys-head-signup">Create a free account</Link>
+            <Link href={SIGNUP} className="st-btn is-primary" data-cta="data-keys-head-signup">Create account</Link>
           </>
         ) : (
           <>
             <a href="/api-docs" className="st-btn">API docs {ar}</a>
-            <button type="button" onClick={() => setShowCreateModal(true)} className="st-btn is-primary">Create key</button>
+            {mustSubscribe
+              ? <Link href="/pricing#plans" className="st-btn is-primary" data-cta="data-keys-head-plans">See the plans</Link>
+              : <button type="button" onClick={() => setShowCreateModal(true)} className="st-btn is-primary">Create key</button>}
           </>
         )}
       />
@@ -153,10 +167,23 @@ export default function DataKeysPage() {
           </div>
         )}
 
+        {retired && (
+          <div className="st-note is-warn" role="status">
+            <div className="sw-note-row">
+              <div>
+                <b className="st-note-t">Paid plan needed</b>
+                {keys.length > 0
+                  ? <>The Data API now comes with a paid plan. Your key is kept: <Link href="/pricing#plans">start a plan</Link> to use it again.</>
+                  : <>The Data API now comes with a paid plan. <Link href="/pricing#plans">Start a plan</Link> to create a key.</>}
+              </div>
+            </div>
+          </div>
+        )}
+
         <Note title="What this key is for">
           A Data API key (<code className="st-ic">asl_live_…</code>) unlocks{' '}
           <code className="st-ic">/api/v1/*</code> — model rankings, the global index, degradation
-          alerts, drift signatures and provider reliability, as JSON. It is read-only and free.
+          alerts, drift signatures and provider reliability, as JSON. It is read-only.
           It is <strong>not</strong> an <a href="/router/keys">SR key</a>{' '}
           (<code className="st-ic">aism_</code>) — those run live inference through your connected
           providers and can spend money. Separate on purpose, so a leaked read key can never touch
@@ -164,18 +191,17 @@ export default function DataKeysPage() {
         </Note>
 
         {guest ? (
-          /* Signed out: the way in, with the free tier's limits from the plan table. */
-          <Pane title="Get a key" sub="Free account, no card" ruled flush>
+          /* Signed out: the way in. A Data API key comes with a plan. */
+          <Pane title="Get a key" sub="A key with every plan" ruled flush>
             <div className="sw-pad">
               <Empty
                 title="Sign in to create a Data API key"
                 actions={<>
-                  <Link href={SIGNUP} className="st-btn is-primary" data-cta="data-keys-guest-signup">Create a free account {ar}</Link>
+                  <Link href={SIGNUP} className="st-btn is-primary" data-cta="data-keys-guest-signup">Create account {ar}</Link>
                   <Link href={SIGNIN} className="st-btn" data-cta="data-keys-guest-signin">Sign in</Link>
                 </>}
               >
-                A free account comes with a read-only key: {free.daily.toLocaleString('en-US')} requests a day
-                ({free.perMinute.toLocaleString('en-US')} a minute). Sign-up brings you straight back here.
+                Every plan comes with a read-only key, and your plan sets the daily limit.
               </Empty>
             </div>
           </Pane>
@@ -185,7 +211,7 @@ export default function DataKeysPage() {
               <Stat value={loading ? '…' : <CountUp value={keys.length} />} label="Active keys" />
               <Stat value={loading ? '…' : <CountUp value={usedToday} />} label="Requests today" sub="Resets 00:00 UTC" />
               <Stat value={loading ? '…' : <CountUp value={dailyLimit} />} label="Daily limit" />
-              <Stat value={loading ? '…' : (tiers[currentTier]?.label || 'Free')} label="Tier" tone="accent" />
+              <Stat value={loading ? '…' : retired ? 'Retired' : (limitsOf(currentTier)?.label || currentTier)} label="Tier" tone="accent" />
             </Stats>
 
             {/* Keys list */}
@@ -200,12 +226,21 @@ export default function DataKeysPage() {
                 <Loader label="Loading keys" />
               ) : keys.length === 0 ? (
                 <div className="sw-pad">
-                  <Empty
-                    title="No Data API keys yet"
-                    actions={<button type="button" onClick={() => setShowCreateModal(true)} className="st-btn is-primary">Create your first key {ar}</button>}
-                  >
-                    Create one to read benchmark data from your own app, dashboard or status bar.
-                  </Empty>
+                  {retired ? (
+                    <Empty
+                      title="A Data API key comes with every plan"
+                      actions={<Link href="/pricing#plans" className="st-btn is-primary" data-cta="data-keys-empty-plans">See the plans {ar}</Link>}
+                    >
+                      Start a plan to create a key and read benchmark data from your own app, dashboard or status bar.
+                    </Empty>
+                  ) : (
+                    <Empty
+                      title="No Data API keys yet"
+                      actions={<button type="button" onClick={() => setShowCreateModal(true)} className="st-btn is-primary">Create your first key {ar}</button>}
+                    >
+                      Create one to read benchmark data from your own app, dashboard or status bar.
+                    </Empty>
+                  )}
                 </div>
               ) : (
                 <div className="sw-keys">
@@ -262,13 +297,12 @@ export default function DataKeysPage() {
             title="Rate limits"
             delay={0.06}
             foot={<>
-              Free is an evaluation tier — enough to wire a client up and see real data, not enough
-              to poll on a schedule. Anything that refreshes by itself needs Pro. Enterprise is
-              arranged by hand rather than bought.
+              Limits rise with your plan. Enterprise is arranged by hand rather than bought.
             </>}
           >
             <div className="st-cards sw-tiers">
-              {Object.entries(tiers).map(([id, t]) => (
+              {/* The free tier is retired: it is not a tier anyone can be on, so it is not listed. */}
+              {Object.entries(tiers).filter(([id]) => id !== 'free').map(([id, t]) => (
                 <div key={id} className={`st-card sw-tier${!guest && id === currentTier ? ' is-on' : ''}`}>
                   <span className="st-card-t">
                     {t.label}
@@ -302,7 +336,7 @@ export default function DataKeysPage() {
             <div className="st-modal-head">
               <div>
                 <h2 className="st-modal-title" id="dk-dialog-title">{createdKey ? 'Key created' : 'Create a Data API key'}</h2>
-                {!createdKey && <p className="st-modal-sub">Read-only access to /api/v1, free.</p>}
+                {!createdKey && <p className="st-modal-sub">Read-only access to /api/v1.</p>}
               </div>
               <button type="button" className="st-x" aria-label="Close" onClick={closeModal}>×</button>
             </div>

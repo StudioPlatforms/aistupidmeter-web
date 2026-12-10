@@ -123,16 +123,193 @@ body:has(.au) { padding-bottom: 0 !important; }
 .au-text-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--au-accent); text-decoration: underline; cursor: pointer; }
 .au-busy { padding: 18px 0; text-align: center; color: var(--au-fg2); font-size: 15px; }
 
-/* sign-up: "What will you use AI Stupid Level for?" — two options, each a 40 px target */
-.au-choice { margin: 22px 0 0; padding: 0; border: 0; min-width: 0; }
-.au-choice > legend { width: 100%; padding: 0; margin-bottom: 8px; }
-.au-choice-opts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; padding: 4px; border: 1px solid var(--au-line2); border-radius: 12px; background: var(--au-bg); }
-.au-choice-opt { position: relative; display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 7px 10px; border-radius: 9px; font-size: 14px; font-weight: 600; line-height: 1.25; text-align: center; color: var(--au-fg2); cursor: pointer; transition: background-color .2s, color .2s, box-shadow .2s; }
-.au-choice-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.au-choice-opt:hover { color: var(--au-fg); }
-.au-choice-opt.is-on { background: var(--au-surface); color: var(--au-fg); box-shadow: 0 1px 2px rgba(60, 64, 67, .12), 0 0 0 1px var(--au-line2); }
-.au-choice-opt:has(input:focus-visible) { outline: 2px solid var(--au-accent); outline-offset: 2px; }
-.au-choice + .au-note, .au-choice + .au-form { margin-top: 18px; }
+/* ── plans: billing period + chooser (sign-up, /subscribe) ───────────────────────────────────
+   One markup (components/auth/PlanChooser.tsx), two layouts: compact rows that open the chosen
+   plan's highlights, and the pricing page's cards where there is room. */
+/* the pricing page's billing switch (.lp-bill) */
+.au-bill { display: inline-flex; gap: 4px; max-width: 100%; padding: 4px; border: 1px solid var(--au-line2); border-radius: 999px; background: var(--au-bg); }
+.au .au-bill button { border: 0; background: transparent; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; line-height: 1.2; color: var(--au-fg2); cursor: pointer; white-space: nowrap; transition: background-color .2s, color .2s; }
+.au .au-bill button:hover { color: var(--au-fg); }
+.au .au-bill button[aria-pressed='true'] { background: var(--au-fg); color: var(--au-bg); }
+.au-bill em { font-style: normal; font-weight: 600; color: var(--au-good); margin-left: 7px; }
+.au-bill button[aria-pressed='true'] em { color: inherit; opacity: .72; }
+
+.au-plans { display: grid; gap: 8px; min-width: 0; }
+.au-plan { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: 'tick n price' '. d d' '. sub sub' '. more more'; column-gap: 12px; align-items: start;
+  padding: 14px 16px; border: 1px solid var(--au-line2); border-radius: 14px; background: var(--au-bg); cursor: pointer;
+  transition: border-color .2s, background-color .2s, box-shadow .2s, transform .2s; }
+.au-plan:hover { border-color: var(--au-fg3); }
+.au-plan.is-on { border-color: var(--au-accent); background: color-mix(in srgb, var(--au-accent) 9%, var(--au-surface)); box-shadow: 0 0 0 1px var(--au-accent); }
+.au-plan input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.au-plan:has(input:focus-visible) { outline: 2px solid var(--au-accent); outline-offset: 3px; }
+.au-plan-tick { grid-area: tick; width: 20px; height: 20px; margin-top: 1px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--au-line2); background: var(--au-surface); color: var(--au-on-accent); transition: border-color .2s, background-color .2s; }
+.au-plan-tick svg { width: 13px; height: 13px; opacity: 0; transform: scale(.4); transition: opacity .18s, transform .3s cubic-bezier(.3, 1.5, .5, 1); }
+.au-plan.is-on .au-plan-tick { border-color: var(--au-accent); background: var(--au-accent); }
+.au-plan.is-on .au-plan-tick svg { opacity: 1; transform: scale(1); }
+.au-plan-n { grid-area: n; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; font-size: 15.5px; font-weight: 600; line-height: 1.35; color: var(--au-fg); }
+.au-plan-badge { padding: 3px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; line-height: 1.2; text-transform: uppercase; white-space: nowrap; color: var(--au-accent); background: var(--au-accent-bg); }
+.au-plan-price { grid-area: price; display: flex; align-items: baseline; justify-content: flex-end; white-space: nowrap; font-family: var(--au-disp); line-height: 1.2; }
+.au-plan-price b { font-size: 21px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--au-fg); }
+.au-plan-price small { margin-left: 3px; font-family: var(--au-font); font-size: 12.5px; font-weight: 500; color: var(--au-fg2); }
+.au-plan-d { grid-area: d; margin-top: 3px; font-size: 13.5px; line-height: 1.45; color: var(--au-fg2); }
+.au-plan-sub { grid-area: sub; margin-top: 3px; font-size: 12.5px; line-height: 1.45; color: var(--au-fg3); }
+.au-plan-sub em { font-style: normal; font-weight: 600; color: var(--au-good); }
+/* the chosen plan opens its highlights: 0fr → 1fr animates the height without measuring it */
+.au-plan-more { grid-area: more; display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s ease; }
+.au-plan.is-on .au-plan-more { grid-template-rows: 1fr; }
+.au-plan-more-in { display: grid; gap: 7px; min-height: 0; overflow: hidden; font-size: 13px; line-height: 1.45; color: var(--au-fg2); }
+.au-plan-l { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--au-line); font-size: 12.5px; font-weight: 600; color: var(--au-fg); }
+.au-plan-i { display: grid; grid-template-columns: 15px minmax(0, 1fr); column-gap: 8px; }
+.au-plan-i svg { width: 15px; height: 15px; margin-top: 2px; color: var(--au-accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .au-plan { animation: au-rise .5s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 70ms + 40ms); }
+}
+@keyframes au-rise { from { opacity: 0; transform: translateY(10px); } }
+
+/* rows keep the per-editor figure in the billed line; cards give it a line of its own */
+.au-plan-seat::after { content: ' · '; }
+
+/* Google / GitHub first on the join pages, the email form after */
+.au-oauth { margin-top: 22px; }
+.au-btn svg { flex: none; }
+.au-oauth-hint { margin-top: 10px; font-size: 12.5px; color: var(--au-fg3); text-align: center; }
+.au-or + .au-form, .au-or + .au-note + .au-form { margin-top: 0; }
+.au-or + .au-note { margin: 0 0 16px; }
+.au-row2 { display: grid; gap: 16px 12px; }
+.au-row2 .au-hint { margin-top: -8px; }
+@media (min-width: 520px) {
+  .au-row2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .au-row2 .au-hint { grid-column: 1 / -1; }
+}
+
+/* the chosen plan, in the account card */
+.au-sum { margin-top: 20px; padding: 14px 16px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--au-accent) 45%, var(--au-line2)); background: color-mix(in srgb, var(--au-accent) 8%, var(--au-surface)); }
+.au-sum-k { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--au-accent); }
+.au-sum-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 14px; margin-top: 4px; }
+.au-sum-n { font-size: 16.5px; font-weight: 600; color: var(--au-fg); }
+.au-sum-p { font-family: var(--au-disp); white-space: nowrap; color: var(--au-fg); }
+.au-sum-p b { font-size: 22px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.au-sum-p small { margin-left: 3px; font-family: var(--au-font); font-size: 12.5px; font-weight: 500; color: var(--au-fg2); }
+.au-sum-s { grid-column: 1 / -1; font-size: 12.5px; color: var(--au-fg3); }
+.au-sum-s em { font-style: normal; font-weight: 600; color: var(--au-good); }
+
+/* ── join pages (sign-up, /subscribe): the offer beside the account card ─────────────────────
+   components/auth/JoinShell.tsx. Wide: the offer fills the left, the card sits on the right.
+   Below 1240px they stack, the plans still three across; below 760px the plans are a list. */
+.au--join { grid-template-columns: minmax(0, 1.6fr) minmax(420px, 1fr); }
+.au--join .au-side { justify-content: flex-start; gap: 22px; padding: clamp(24px, 2.8vw, 48px); }
+.au-join-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 20px; }
+.au-join-body { width: 100%; max-width: 1080px; margin: auto; }
+.au--join .au-card { max-width: 460px; }
+
+/* "What will you use AI Stupid Level for?" — two options, beside the brand */
+.au-mode { display: inline-flex; gap: 4px; max-width: 100%; padding: 4px; border: 1px solid var(--au-line2); border-radius: 999px; background: color-mix(in srgb, var(--au-surface) 65%, transparent); }
+.au-mode-opt { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 6px 15px; border-radius: 999px; font-size: 13.5px; font-weight: 600; line-height: 1.2; text-align: center; color: var(--au-fg2); cursor: pointer; transition: background-color .2s, color .2s, box-shadow .2s; }
+.au-mode-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.au-mode-opt:hover { color: var(--au-fg); }
+.au-mode-opt.is-on { background: var(--au-surface); color: var(--au-fg); box-shadow: 0 1px 2px rgba(60, 64, 67, .12), 0 0 0 1px var(--au-line2); }
+.au-mode-opt:has(input:focus-visible) { outline: 2px solid var(--au-accent); outline-offset: 2px; }
+
+/* the offer: a headline, the billing switch, the plans, what is safe about it */
+.au-show { display: grid; gap: 18px; }
+.au-show .au-kicker { margin-bottom: -6px; }
+.au-show-head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 14px 24px; }
+.au .au-show-h { font-size: clamp(28px, 2.5vw, 42px); font-weight: 700; line-height: 1.05; letter-spacing: -.035em; }
+/* the second line, in the accent, as the pricing page's headline */
+.au-show-h em { display: block; font-style: normal; color: var(--au-accent); }
+.au-show-sub { max-width: 76ch; margin-top: -6px; font-size: 15.5px; line-height: 1.55; color: var(--au-fg2); }
+.au-show-steps { margin-top: 0; max-width: 62ch; }
+.au-show-more { font-size: 14px; }
+.au-show-more a { font-weight: 600; text-decoration: none; }
+.au-show-more a:hover { text-decoration: underline; }
+.au-trust { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13.5px; color: var(--au-fg2); }
+.au-trust li { display: inline-flex; align-items: center; gap: 7px; }
+.au-trust svg { flex: none; width: 15px; height: 15px; color: var(--au-good); }
+.au-trust b { font-weight: 600; color: var(--au-fg); }
+
+/* the pricing page's cards, to choose from (rows below 760px) */
+@media (min-width: 760px) {
+  .au-plans.is-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 14px; row-gap: 0; }
+  .is-cards .au-plan { grid-row: span 5; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'n tick' 'price price' 'sub sub' 'd d' 'more more'; column-gap: 10px; row-gap: 0;
+    padding: 20px 18px 20px; border-radius: 18px; background: var(--au-surface); }
+  .is-cards .au-plan:not(.is-on):hover { transform: translateY(-3px); }
+  .is-cards .au-plan.is-on { background: color-mix(in srgb, var(--au-accent) 8%, var(--au-surface)); box-shadow: 0 0 0 1px var(--au-accent), var(--au-shadow); }
+  /* the pricing page's accent bar, drawn across when the card is chosen */
+  .is-cards .au-plan::before { content: ''; position: absolute; top: 0; left: 18px; right: 18px; height: 3px; border-radius: 0 0 3px 3px; background: var(--au-accent); transform: scaleX(0); transform-origin: left; transition: transform .4s cubic-bezier(.2, .7, .2, 1); }
+  .is-cards .au-plan.is-on::before { transform: scaleX(1); }
+  .is-cards .au-plan-tick { width: 22px; height: 22px; margin-top: 0; }
+  .is-cards .au-plan-n { font-family: var(--au-disp); font-size: 18px; letter-spacing: -.01em; }
+  .is-cards .au-plan-price { justify-content: flex-start; margin-top: 14px; }
+  .is-cards .au-plan-price b { font-size: clamp(30px, 2.8vw, 42px); letter-spacing: -.04em; line-height: 1; }
+  .is-cards .au-plan-price small { margin-left: 5px; font-size: 14px; }
+  .is-cards .au-plan-sub { margin-top: 8px; }
+  .is-cards .au-plan-seat { display: block; font-weight: 600; color: var(--au-fg2); }
+  .is-cards .au-plan-seat::after { content: none; }
+  .is-cards .au-plan-d { margin-top: 10px; font-size: 14px; line-height: 1.45; }
+  .is-cards .au-plan-more { grid-template-rows: 1fr; }
+  .is-cards .au-plan-l { margin-top: 14px; padding-top: 14px; }
+  .is-cards .au-plan-more-in { gap: 8px; align-content: start; font-size: 13px; line-height: 1.4; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .au-show > :not(.au-plans) { animation: au-rise .55s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .au-show > :nth-child(2) { animation-delay: 50ms; }
+  .au-show > :nth-child(3) { animation-delay: 100ms; }
+  .au-show > .au-trust, .au-show > .au-show-more { animation-delay: 420ms; }
+  .au-show .au-plan { animation-delay: calc(var(--i, 0) * 80ms + 150ms); }
+  .au--join .au-card { animation: au-rise .55s cubic-bezier(.2, .7, .2, 1) 160ms backwards; }
+  .au-sum-in { animation: au-swap .3s ease backwards; }
+}
+@keyframes au-swap { from { opacity: 0; transform: translateY(5px); } }
+
+@media (min-width: 1800px) {
+  .au-join-body { max-width: 1320px; }
+  .au--join .au-card { max-width: 500px; }
+  .au .au-show-h { font-size: 48px; }
+  .au-show-sub { font-size: 17px; }
+  .au-plans.is-cards { column-gap: 18px; }
+  .is-cards .au-plan { padding: 26px 24px 26px; }
+  .is-cards .au-plan::before { left: 24px; right: 24px; }
+  .is-cards .au-plan-n { font-size: 20px; }
+  .is-cards .au-plan-price b { font-size: 48px; }
+  .is-cards .au-plan-sub { font-size: 13.5px; }
+  .is-cards .au-plan-d { font-size: 15px; }
+  .is-cards .au-plan-more-in { font-size: 14px; gap: 10px; }
+  .is-cards .au-plan-l { font-size: 13.5px; }
+  .au-trust { font-size: 14.5px; }
+}
+
+@media (max-width: 1239px) {
+  .au--join { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .au--join .au-side { display: flex; gap: 24px; padding: 28px clamp(16px, 4vw, 40px) 36px; border-right: 0; border-bottom: 1px solid var(--au-line); }
+  .au--join .au-side-foot, .au--join .au-brand-m { display: none; }
+  .au--join .au-main { justify-content: flex-start; padding: 36px 16px 48px; }
+  .au--join .au-card { max-width: 520px; }
+}
+@media (max-width: 759px) {
+  .au--join .au-side { gap: 20px; padding: 18px 16px 28px; }
+  .au-join-top { flex-direction: column; align-items: stretch; gap: 16px; }
+  .au-join-top .au-brand { align-self: center; }
+  /* two options that may each take two lines: a rounded box, not a pill */
+  .au-mode { display: flex; border-radius: 14px; }
+  .au-mode-opt { flex: 1 1 0; border-radius: 10px; }
+  .au-show { gap: 16px; }
+  /* headline, what every plan opens, then the billing switch right above the plans */
+  .au-show-head { display: contents; }
+  .au-show .au-kicker { order: 1; }
+  .au-show-h { order: 2; }
+  .au-show-sub { order: 3; }
+  .au-show .au-bill { order: 4; justify-self: start; }
+  .au-show .au-plans { order: 5; }
+  .au-show > .au-points { order: 5; }
+  .au-trust { order: 6; flex-direction: column; gap: 8px; }
+  .au-show-more { order: 7; }
+  .au--join .au-main { padding: 24px 16px 40px; }
+}
+
+/* what happens after "Create account": the amount, and the refund window */
+.au-next { font-size: 13px; line-height: 1.5; color: var(--au-fg2); text-align: center; }
+.au-next b { color: var(--au-fg); font-weight: 600; }
 
 @media (max-width: 980px) {
   .au { grid-template-columns: minmax(0, 1fr); min-height: 0; }

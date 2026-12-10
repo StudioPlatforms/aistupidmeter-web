@@ -92,13 +92,12 @@ const TURN_MEMORY_HOURS = 24;
 /** apps/api/src/router/keys/encryption.ts ALGORITHM. */
 const KEY_CIPHER = 'AES-256-GCM';
 
-const FREE = PLANS.free;
 const n = (x: number) => x.toLocaleString('en-US');
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const word = (x: number): string => WORDS[x] ?? n(x);
 
 /** The owner's free-tier sentence, with every number read from the plan table. */
-const FREE_TIER = `Free account: every ranking over 24 hours, 7 days and ${FREE.historyDays} days, a ${FREE.watchedModels}-model watchlist with email alerts, ${n(FREE.routerRequestsPerMonth)} routed requests a month and a Data API key. No card.`;
+const FREE_TIER = `From $${PLANS.pro.priceMonthly}/mo: every category ranking with the newest run as it lands, a ${PLANS.pro.watchedModels}-model watchlist with email alerts, ${n(PLANS.pro.routerRequestsPerMonth)} routed requests a month and a Data API key.`;
 
 /**
  * The auto-* modes GET /v1/models publishes (apps/api/src/router/proxy/index.ts, listModelsHandler),
@@ -153,15 +152,15 @@ const TOOLS: Array<{ slug: string; name: string }> = [
 const toolNames = (): string => TOOLS.map((t) => t.name).join(', ');
 
 /** The plans the landing quotes, in ladder order; Enterprise is contracted and sends people to /pricing. */
-const SHOWN_PLANS: Plan[] = ['free', 'pro', 'developer', 'teams'];
-const OFFER_PLANS: Plan[] = ['free', 'pro', 'developer'];
+const SHOWN_PLANS: Plan[] = ['pro', 'developer', 'teams'];
+const OFFER_PLANS: Plan[] = ['pro', 'developer', 'teams'];
 const planLabel = (p: Plan): string => (p === 'free' ? 'Free' : `${planName(p)} · ${monthly(p)}`);
 
 function planSummary(p: Plan): string {
   const e = PLANS[p];
   const req = `${n(e.routerRequestsPerMonth)} routed requests a month`;
   switch (p) {
-    case 'free': return `${req} on every provider and every mode, with a ${e.routerDiagnosticDays}-day decision log. No card.`;
+    case 'free': return `${req} on every provider and every mode, with a ${e.routerDiagnosticDays}-day decision log.`;
     case 'pro': return `${req}, routing analytics and CSV/JSON exports, plus the full leaderboard analysis.`;
     case 'developer': return `${req}, API monitoring with per-key logs, costs, prompt auditing and budget limits, ${e.routerDiagnosticDays}-day decision logs, and a workspace with one project.`;
     case 'teams': return `${req}, ${e.seats} editors, ${e.projects} projects with their own router keys, budgets and spend reports, ${e.routerDiagnosticDays}-day decision logs, webhooks, single sign-on and an audit trail.`;
@@ -235,7 +234,7 @@ function buildFaq({ interval, perVendor, scoring }: FaqContext): FaqItem[] {
     },
     {
       q: 'Do you mark up tokens?',
-      a: `No. Requests go out with your own provider keys and the provider bills you at its own list price; the router adds nothing per token. Plans include a number of routed requests a month: ${n(PLANS.free.routerRequestsPerMonth)} on Free, ${n(PLANS.pro.routerRequestsPerMonth)} on ${planName('pro')}, ${n(PLANS.developer.routerRequestsPerMonth)} on ${planName('developer')} and ${n(PLANS.teams.routerRequestsPerMonth)} on ${planName('teams')}. Past that, top-up credits cost $1 per ${n(ROUTER_CREDITS.requestsPerUsd)} requests (minimum $${ROUTER_CREDITS.minimumUsd}) and do not expire. A request a model refuses is not counted. [Plans and prices](/pricing).`,
+      a: `No. Requests go out with your own provider keys and the provider bills you at its own list price; the router adds nothing per token. Plans include a number of routed requests a month: ${n(PLANS.pro.routerRequestsPerMonth)} on ${planName('pro')}, ${n(PLANS.developer.routerRequestsPerMonth)} on ${planName('developer')} and ${n(PLANS.teams.routerRequestsPerMonth)} on ${planName('teams')}. Past that, top-up credits cost $1 per ${n(ROUTER_CREDITS.requestsPerUsd)} requests (minimum $${ROUTER_CREDITS.minimumUsd}) and do not expire. A request a model refuses is not counted. [Plans and prices](/pricing).`,
     },
     {
       q: 'Can I use it with Claude Code or Cursor?',
@@ -254,8 +253,8 @@ function buildFaq({ interval, perVendor, scoring }: FaqContext): FaqItem[] {
       a: `Yes. Like OpenRouter, it puts many models behind one OpenAI-compatible API. It differs in how it picks the model, from public benchmark results re-run ${CADENCE}, and in always using your own provider keys, with no markup on tokens. [OpenRouter alternatives](/openrouter-alternatives) compares the two with the other options, each from its vendor’s own pages, and shows the three steps to switch; [Best AI routers in 2026](/best-ai-router) sets the wider field side by side, and [AI aggregator](/ai-aggregator) and [what an AI router is](/ai-router) cover the terms.`,
     },
     {
-      q: 'Is there a free tier?',
-      a: `Yes. ${FREE_TIER} Routing itself is not paywalled: Free gets every provider and every auto-* mode. The paid plans buy volume, longer decision logs, API monitoring and team features. [Compare the plans](/pricing).`,
+      q: 'What does the Smart Router cost?',
+      a: `Plans start at $${PLANS.pro.priceMonthly}/mo. Every plan gets every provider and every auto-* mode, with your own provider keys and no markup on tokens. Plans count routed requests — ${n(PLANS.pro.routerRequestsPerMonth)} a month on ${planName('pro')}, more above — and higher plans add longer decision logs, API monitoring and team features. [Compare the plans](/pricing).`,
     },
   ];
 }
@@ -295,7 +294,7 @@ export default async function RouterLanding({ snapshot: raw }: { snapshot: Landi
       description: ROUTER_DESCRIPTION,
       author: { '@id': ORG_ID },
       publisher: { '@id': ORG_ID },
-      isAccessibleForFree: true,
+      isAccessibleForFree: false,
       softwareHelp: { '@type': 'CreativeWork', url: `${SITE}/router/docs` },
       featureList: [
         'OpenAI-compatible /v1/chat/completions with streaming, tool calls and JSON schema output',
@@ -542,7 +541,7 @@ export default async function RouterLanding({ snapshot: raw }: { snapshot: Landi
             </>],
             ['A per-request decision log', <>
               Each response explains its pick in the <code>X-AISM-Reasoning</code> header, and the dashboard keeps a log per
-              request — model, provider, latency, tokens and cost — for {FREE.routerDiagnosticDays} days on Free,{' '}
+              request — model, provider, latency, tokens and cost — for {PLANS.pro.routerDiagnosticDays} days on {planName('pro')},{' '}
               {PLANS.developer.routerDiagnosticDays} on {planName('developer')} and {PLANS.teams.routerDiagnosticDays} on{' '}
               {planName('teams')}.
             </>],
@@ -591,7 +590,7 @@ export default async function RouterLanding({ snapshot: raw }: { snapshot: Landi
           id="plans"
           n={num('plans')}
           title="How much does the Smart Router cost?"
-          lead="Routing is in every plan, Free included. Every allowance and price below is read from the plan table, the same one the checkout enforces."
+          lead="Routing is in every plan, on every provider and every mode. Every allowance and price below is read from the plan table, the same one the checkout enforces."
         >
           <RdFacts rows={SHOWN_PLANS.map((p): [ReactNode, ReactNode] => [planLabel(p), planSummary(p)])} />
           <RdProse>

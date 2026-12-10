@@ -8,7 +8,7 @@ import { AsOf } from '@/components/seo/Verdict';
 import { Faq, type FaqItem } from '@/components/seo/pair/Faq';
 import { LivePicks } from '@/components/seo/routers/RouterBlocks';
 import {
-  CADENCE, CIRCUIT_COOLDOWN_S, CIRCUIT_FAILURES, FREE_ROUTER, MAX_FALLBACKS, ROUTER_APP_ID, ROUTER_BASE_URL,
+  CADENCE, CIRCUIT_COOLDOWN_S, CIRCUIT_FAILURES, MAX_FALLBACKS, ROUTER_APP_ID, ROUTER_BASE_URL,
   VALUE_FLOOR_POINTS, word,
 } from '@/components/seo/routers/routers-data';
 import {
@@ -138,7 +138,7 @@ export default async function CodingAgentRoutingPage(): Promise<React.JSX.Elemen
         final={(
           <RdFinal
             title="Put your coding agent on the Coding board"
-            lead={`Free includes ${FREE_ROUTER}.`}
+            lead="Your own provider keys, zero token markup, on every provider and every mode."
             actions={(
               <CtaRow>
                 <RouterCta cta="llm-routing-for-coding-agents-final-key" />

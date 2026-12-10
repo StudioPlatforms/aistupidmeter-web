@@ -292,7 +292,7 @@ export default async function VendorPage({ slug }: { slug: string }): Promise<Re
 
   const CADENCE = 'coding every four hours, reasoning and tool use daily, with an hourly canary probe';
   const OPENNESS = 'The methodology is public — every weight, statistical test and drift constant. The test tasks are private, so no lab can train on them.';
-  const FREE_TIER = `Free account: every ranking over 24 hours, 7 days and ${FREE.historyDays} days, a ${FREE.watchedModels}-model watchlist with email alerts, ${n(FREE.routerRequestsPerMonth)} routed requests a month and a Data API key. No card.`;
+  const FREE_TIER = `From $${PLANS.pro.priceMonthly}/mo: every category ranking with the newest run as it lands, a ${PLANS.pro.watchedModels}-model watchlist with email alerts, ${n(PLANS.pro.routerRequestsPerMonth)} routed requests a month and a Data API key.`;
 
   /* ── FAQ: one array feeds the visible questions and the FAQPage structured data ── */
   const faq: { q: string; a: string }[] = [];
@@ -411,8 +411,8 @@ export default async function VendorPage({ slug }: { slug: string }): Promise<Re
             lead={FREE_TIER}
             actions={(
               <CtaRow>
-                <WatchCta cta="vendor-final-watch" label={`Watch ${an(name)} ${name} model →`} sub="Free alerts: an email when a watched model's coding score falls five points in a week." />
-                <RouterCta cta="vendor-final-router" label="Let the router pick the best-placed model →" sub={`Routes across every vendor on the board, on your own provider keys · ${n(FREE.routerRequestsPerMonth)} requests a month free`} />
+                <WatchCta cta="vendor-final-watch" label={`Watch ${an(name)} ${name} model →`} sub={`An email when a watched model's coding score falls five points in a week · up to ${PLANS.pro.watchedModels} tracked models`} />
+                <RouterCta cta="vendor-final-router" label="Let the router pick the best-placed model →" sub={`Routes across every vendor on the board, on your own provider keys · zero token markup`} />
               </CtaRow>
             )}
           />
@@ -431,7 +431,7 @@ export default async function VendorPage({ slug }: { slug: string }): Promise<Re
           <RdProse>
             <p>
               Places are the leaderboard&apos;s own: walking down a board, a model joins the group above it unless that group&apos;s leader is ahead by
-              more than the measurement can resolve, so &ldquo;joint&rdquo; places are normal. The same boards hold every vendor&apos;s models; sign in for the full leaderboard.
+              more than the measurement can resolve, so &ldquo;joint&rdquo; places are normal. The same boards hold every vendor&apos;s models; the full leaderboard comes with every plan.
             </p>
           </RdProse>
           <LeaderboardCta cta="vendor-scores-leaderboard" sub={FREE_TIER} />
@@ -459,7 +459,7 @@ export default async function VendorPage({ slug }: { slug: string }): Promise<Re
               see <Link href="/best-llm-for-coding">the best LLM for coding</Link> across all vendors and <Link href="/methodology#coding">how coding is scored</Link>.
             </p>
           </RdProse>
-          <RouterCta cta="vendor-coding-router" label="Let the router pick the best-placed model →" sub={`One OpenAI-compatible endpoint, your own provider keys, ${n(FREE.routerRequestsPerMonth)} requests a month free · no card`} />
+          <RouterCta cta="vendor-coding-router" label="Let the router pick the best-placed model →" sub={`One OpenAI-compatible endpoint, your own provider keys, zero token markup`} />
         </RdSection>
 
         <RdSection id="reasoning" n={num('reasoning')} title={reasoningH2}>
@@ -508,7 +508,7 @@ export default async function VendorPage({ slug }: { slug: string }): Promise<Re
               the <Link href="/status">provider status hub</Link>. When a provider stops answering, the Smart Router&apos;s fallback order moves traffic to the next model on the board.
             </p>
           </RdProse>
-          <RouterCta cta="vendor-status-router" label="Route around an outage →" sub={`Fallback order across every vendor on the board · ${n(FREE.routerRequestsPerMonth)} requests a month free · no card`} />
+          <RouterCta cta="vendor-status-router" label="Route around an outage →" sub={`Fallback order across every vendor on the board · zero token markup`} />
         </RdSection>
 
         <RdSection id="worse" n={num('worse')} title={copy.worseQuestion}>
@@ -521,7 +521,7 @@ export default async function VendorPage({ slug }: { slug: string }): Promise<Re
               <Link href={worsePath}>{copy.worseQuestion}</Link>, and the method is on <Link href="/ai-drift-detection">AI drift detection</Link>.
             </p>
           </RdProse>
-          <WatchCta cta="vendor-worse-watch" label={`Watch ${an(name)} ${name} model →`} sub={`Free alerts: an email when a watched model's coding score falls five points in a week · ${FREE.watchedModels} models on a free account`} />
+          <WatchCta cta="vendor-worse-watch" label={`Watch ${an(name)} ${name} model →`} sub={`An email when a watched model's coding score falls five points in a week · up to ${PLANS.pro.watchedModels} tracked models`} />
         </RdSection>
 
         <RdSection id="compare" n={num('compare')} title={compareH2}

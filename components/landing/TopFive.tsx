@@ -3,15 +3,19 @@
 import { useState, type CSSProperties } from 'react';
 import type { TopFive as TopFiveData } from './data';
 import { dayRange, logoFor, pct } from './price-format';
+import { PLANS } from '@/lib/entitlements';
 
 const BOARDS = { coding: 'Coding', reasoning: 'Reasoning', tooling: 'Tool use' } as const;
 
 /**
  * The top five on each board, bars on one 0–100 scale. Live mode is the 24-hour leaderboard; measured
- * mode is the newest window of real test runs, dated (see getTopFive). The full board stays behind a
- * free account, and the newest-run view behind a paid plan, and the strip says so.
+ * mode is the newest window of real test runs, dated (see getTopFive). The full board comes with a
+ * plan (there are no free accounts since 26 November 2026), so the strip leads to the plans and says
+ * what they start at. Until 2026-12-09 its main button read "Sign in for the full leaderboard", from
+ * the time an account was free, which told a new visitor that signing in was enough. "Log in" stays,
+ * plainly, for people who have an account.
  */
-export default function TopFive({ data, signInHref }: { data: TopFiveData; signInHref: string }) {
+export default function TopFive({ data, signInHref, signUpHref }: { data: TopFiveData; signInHref: string; signUpHref: string }) {
   const [key, setKey] = useState(data.boards[0]?.key ?? 'coding');
   const board = data.boards.find(b => b.key === key) ?? data.boards[0];
   if (!board) return null;
@@ -62,9 +66,10 @@ export default function TopFive({ data, signInHref }: { data: TopFiveData; signI
             : `Scores over the last ${days} days, the same tasks for every model, each out of 100.`}
       </p>
       <div className="lp-top5-go">
-        <a className="lp-btn lp-btn-primary" href={signInHref}>Sign in for the full leaderboard <span className="lp-ar">→</span></a>
-        <a className="lp-btn lp-btn-ghost" href="/pricing">Subscribe for the newest run’s scores</a>
+        <a className="lp-btn lp-btn-primary" href={signUpHref}>Get the full leaderboard <span className="lp-ar">→</span></a>
+        <a className="lp-btn lp-btn-ghost" href={signInHref}>Log in</a>
       </div>
+      <p className="lp-top5-note">The full leaderboard comes with every plan, from ${PLANS.pro.priceMonthly} a month, risk-free for 7 days.</p>
       <p className="lp-top5-note"><a className="lp-more" href="/leaderboard">The top ten on every board: the AI leaderboard</a></p>
     </div>
   );

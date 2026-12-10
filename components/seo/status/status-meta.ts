@@ -92,7 +92,7 @@ export function statusTitle(v: Vendor, interval: number): string {
 export function statusDescription(v: Vendor, interval: number): string {
   return clampDesc(
     `${apiNameOf(v)} API status: one real completion to ${v.apiHost} every ${interval} minutes, ` +
-    'uptime over 24 hours and 7 days, outages and free alerts.',
+    'uptime over 24 hours and 7 days, outages and email alerts.',
   );
 }
 
@@ -112,7 +112,7 @@ export const hubTitle = (interval: number): string => `AI provider status, check
 
 export const hubDescription = (interval: number): string => clampDesc(
   `Is your AI provider down? One real completion to OpenAI, Anthropic, Google, DeepSeek, Kimi and GLM every ${interval} minutes: ` +
-  'uptime, outages and free alerts.',
+  'uptime, outages and email alerts.',
 );
 
 export const HUB_KEYWORDS = [

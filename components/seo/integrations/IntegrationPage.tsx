@@ -86,7 +86,7 @@ export default async function IntegrationPage({ integration: i }: { integration:
       final={(
         <RdFinal
           title={`Connect ${i.name} in a few minutes`}
-          lead="A free account gives you a router key, the Providers page for your own keys, and the request allowance. No card."
+          lead="A plan gives you a router key, the Providers page for your own keys, and your request allowance."
           actions={(
             <CtaRow className="is-stack">
               <RouterCta cta={`${cta}-final-key`} />

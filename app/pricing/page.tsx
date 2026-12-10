@@ -12,14 +12,12 @@ import { priceIdFor, type SellablePlan } from '@/lib/stripe-plans';
 import '@/styles/landing.css';
 import '@/styles/pricing.css';
 
-const n = (x: number) => x.toLocaleString('en-US');
-
 // Every number in the description comes from the plan table (lib/entitlements.ts) through
 // lib/pricing-display.ts; change a limit or a price there and this text follows.
-const DESCRIPTION = `Free: rankings over 24 hours, 7 days and ${PLANS.free.historyDays} days, a ${PLANS.free.watchedModels}-model watchlist, ${n(PLANS.free.routerRequestsPerMonth)} routed requests a month. Paid plans ${fromMonthly(ENTRY_PAID_PLAN)}: the newest run and diagnosis.`;
+const DESCRIPTION = `Plans ${fromMonthly(ENTRY_PAID_PLAN)}: the full leaderboard, the newest run as it lands, the analysis, the Smart Router and team features. Model pages and the methodology stay open to read.`;
 
 export const metadata: Metadata = pageMeta({
-  title: 'Pricing: free benchmarks, paid diagnosis',
+  title: 'Pricing: plans and features',
   description: DESCRIPTION,
   path: '/pricing',
 });
@@ -55,7 +53,7 @@ const productLd = (plan: SellablePlan): object => {
 
 const PRICING_LD = graphLd([
   breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Pricing', path: '/pricing' }]),
-  webPageLd({ path: '/pricing', name: 'Pricing: free benchmarks, paid diagnosis', description: DESCRIPTION }),
+  webPageLd({ path: '/pricing', name: 'Pricing: plans and features', description: DESCRIPTION }),
   ...PRODUCTS.map(productLd),
 ]);
 

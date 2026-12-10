@@ -9,7 +9,7 @@ import { AsOf } from '@/components/seo/Verdict';
 import { Faq, type FaqItem } from '@/components/seo/pair/Faq';
 import { ClusterLinks, ClusterTags, LivePicks } from '@/components/seo/routers/RouterBlocks';
 import {
-  CADENCE, CHECKED_ISO, PUBLISHED_ISO, CIRCUIT_COOLDOWN_S, CIRCUIT_FAILURES, FREE_REQUESTS, FREE_ROUTER, KEY_CIPHER, MAX_FALLBACKS,
+  CADENCE, CHECKED_ISO, PUBLISHED_ISO, CIRCUIT_COOLDOWN_S, CIRCUIT_FAILURES, KEY_CIPHER, MAX_FALLBACKS,
   MODE_COUNT, OPENNESS, OPENROUTER, OTHERS, PAID_ROUTER, PYTHON_SAMPLE, ROUTER_APP_ID, ROUTER_BASE_URL, VALUE_FLOOR_POINTS,
   listJoin, word,
 } from '@/components/seo/routers/routers-data';
@@ -87,7 +87,7 @@ export default async function AiRouterPage(): Promise<React.JSX.Element> {
     },
     {
       q: 'Does an AI router add a cost to every token?',
-      a: `The Smart Router adds nothing per token: requests go out with your own provider keys and each provider bills you at its own list price. Plans count routed requests instead. Free includes ${FREE_ROUTER}. ${PAID_ROUTER}. [Plans and prices](/pricing).`,
+      a: `The Smart Router adds nothing per token: requests go out with your own provider keys and each provider bills you at its own list price. Plans count routed requests instead. ${PAID_ROUTER}. [Plans and prices](/pricing).`,
     },
     {
       q: 'Which AI router is best?',
@@ -151,7 +151,7 @@ export default async function AiRouterPage(): Promise<React.JSX.Element> {
         final={(
           <RdFinal
             title="Let the boards pick the model"
-            lead={`Free includes ${FREE_ROUTER}.`}
+            lead="Your own provider keys, zero token markup, on every provider and every mode."
             actions={(
               <CtaRow>
                 <RouterCta cta="ai-router-final-key" />
@@ -254,7 +254,7 @@ export default async function AiRouterPage(): Promise<React.JSX.Element> {
             </>],
             ['Drift-aware', 'A model whose drift detector has fired on the suite your mode relies on, or that has an open canary incident, moves behind the healthy ones. The routing reason names any model passed over.'],
             ['Fallbacks and a circuit breaker', `Up to ${MAX_FALLBACKS} fallbacks on every request, your own order first. A model that fails ${CIRCUIT_FAILURES} times in a row is skipped for ${CIRCUIT_COOLDOWN_S} seconds and probed before it returns.`],
-            ['Your keys, no markup', `Requests go out with your own provider keys, stored with ${KEY_CIPHER}, and each provider bills you at its own list price. Plans count routed requests: ${FREE_REQUESTS} a month on Free.`],
+            ['Your keys, no markup', `Requests go out with your own provider keys, stored with ${KEY_CIPHER}, and each provider bills you at its own list price. Plans count routed requests instead of marking up tokens.`],
             ['Two APIs', <>
               An OpenAI-compatible <code>/v1/chat/completions</code> with streaming, tool calls and JSON output, and a native
               Anthropic <code>/v1/messages</code> for <Link href="/router/integrations/claude-code">Claude Code</Link>.
@@ -276,7 +276,7 @@ export default async function AiRouterPage(): Promise<React.JSX.Element> {
           lead="Anything that takes an OpenAI-compatible base URL works, from the OpenAI SDKs to LangChain, Cursor and n8n."
         >
           <RdRows rows={[
-            ['1. Add your provider keys', `Create a free account and add a key for each provider you use. Keys are stored encrypted with ${KEY_CIPHER}, and the modes rank only the models you hold keys for.`],
+            ['1. Add your provider keys', `Sign up and add a key for each provider you use. Keys are stored encrypted with ${KEY_CIPHER}, and the modes rank only the models you hold keys for.`],
             ['2. Create a router key', 'One aism_ key reaches every provider you connected and every mode. It goes wherever your code expects an OpenAI key.'],
             ['3. Change the base URL', <>Point the client at <code>{ROUTER_BASE_URL}</code> and send a mode such as <code>auto-coding</code> as the model.</>],
           ]} />

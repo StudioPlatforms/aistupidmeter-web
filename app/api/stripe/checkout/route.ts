@@ -6,11 +6,13 @@ import { withReturn } from '@/lib/return-path';
 import { recordActivation } from '@/lib/activation';
 import { findUserById } from '@/lib/db-client';
 import { ownPlanFor } from '@/lib/entitlements';
+import { verifyPayTicket } from '@/lib/pay-ticket';
 import {
   isSellablePlan, isInterval, priceIdFor, PAID_START,
   type SellablePlan, type Interval,
 } from '@/lib/stripe-plans';
 import { isFirstSubscription, submitMessage } from '@/lib/paid-start';
+import { emailHasAccount, findPendingSignup, reserveAccountId } from '@/lib/pending-signup';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: '2025-09-30.clover',
@@ -69,6 +71,15 @@ const TOS_MESSAGE = 'I agree to the [Terms](https://aistupidlevel.info/terms) an
 async function buildSession(
   plan: SellablePlan, interval: Interval, userId: string, userEmail: string, cancelPath: string,
   existingCustomerId?: string | null, from?: string | null, offer?: string | null,
+  // Where the buyer ends up after paying: a signed-in buyer at the router; a pre-login buyer
+  // (paid-only sign-up, no session yet) at sign-in — they are allowed in now that they have paid.
+  // Stripe sends both through app/api/stripe/return first, which puts the plan on the account
+  // before the browser arrives, so nobody who has just paid meets the wall while the webhook is
+  // still on its way.
+  after: 'router' | 'signin' = 'router',
+  // A sign-up paying before it has an account (lib/pending-signup.ts): `userId` is then the
+  // account number reserved for it, which its payment opens.
+  signupId: number | null = null,
 ) {
   const priceId = priceIdFor(plan, interval);
   if (!priceId) {
@@ -79,11 +90,17 @@ async function buildSession(
   // nobody who has subscribed before, trial or paid, is offered it, and Checkout's text says which applies.
   const refundWindow = await isFirstSubscription(Number(userId), existingCustomerId);
   const promotionCode = offer ? await liveOffer(offer, priceId) : null;
-  recordActivation(Number(userId), 'checkout_started', plan, {
+  // No account yet for a sign-up, so its event carries the sign-up instead (the events table
+  // refers to accounts that exist).
+  recordActivation(signupId ? null : Number(userId), 'checkout_started', plan, {
     interval, start: 'paid', refundWindow, ...(from ? { from } : {}), ...(offer ? { offer, offerApplied: !!promotionCode } : {}),
+    ...(signupId ? { signup: signupId } : {}),
   });
 
-  const metadata = { userId, plan, interval, asl_start: PAID_START, asl_refund: refundWindow ? '7d' : 'none' };
+  const metadata = {
+    userId, plan, interval, asl_start: PAID_START, asl_refund: refundWindow ? '7d' : 'none',
+    ...(signupId ? { asl_signup: String(signupId) } : {}),
+  };
   // Only with the lawyer's wording approved and the Terms URL set in Stripe's Public details:
   // Stripe refuses a session that asks for consent without one.
   const tosConsent = process.env.CHECKOUT_TOS_CONSENT === 'on';
@@ -97,7 +114,7 @@ async function buildSession(
     // Cards only, so a completed session always means the money was taken: no method that
     // settles days later, after the plan has started.
     payment_method_types: ['card'],
-    success_url: `${process.env.NEXT_PUBLIC_APP_URL}/router?session_id={CHECKOUT_SESSION_ID}`,
+    success_url: `${process.env.NEXT_PUBLIC_APP_URL}/api/stripe/return?session_id={CHECKOUT_SESSION_ID}&to=${after}`,
     cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}${cancelPath}`,
     metadata,
     // No trial_period_days, trial_end or trial_settings: Checkout charges the first period now.
@@ -147,12 +164,48 @@ export async function GET(request: NextRequest) {
     const offer = offerOf(params);
 
     const session = await auth();
-    if (!session?.user?.id || !session?.user?.email) {
+    let buyer = session?.user?.id ? findUserById(Number(session.user.id)) : null;
+    let buyerEmail = session?.user?.email ?? buyer?.email ?? null;
+    let payFrom = from;
+    let fromTicket = false;
+
+    // Pre-login payment (paid-only sign-up, owner 2026-11-26): a signed pay ticket stands in for a
+    // session, so a new account can pay before it is allowed to sign in (lib/pay-ticket.ts). The
+    // plan is still taken from the query — the person chose it on /subscribe — and the ticket only
+    // proves which account is paying.
+    if (!buyer || !buyerEmail) {
+      const rawTicket = params.get('ticket');
+      const ticket = await verifyPayTicket(rawTicket);
+      // A sign-up with no account yet (2026-12-09): it pays first, and the payment opens the
+      // account. The ticket names the sign-up; Checkout is opened for the account number reserved
+      // for it, so everything that follows a payment finds its buyer the usual way.
+      if (ticket?.signupId) {
+        const signup = findPendingSignup(ticket.signupId);
+        if (!signup) return redirectToPath(request, '/auth/signup');
+        // Paid already (a second click, the Back button): the account exists, so sign in.
+        if (signup.user_id) return redirectToPath(request, '/auth/signin?paid=1');
+        // Somebody holds this address by now: it is theirs to sign in to, not to buy again.
+        if (emailHasAccount(signup.email)) return redirectToPath(request, '/auth/signin');
+        const reserved = reserveAccountId(signup.id, sel.plan, sel.interval);
+        if (!reserved) return redirectToPath(request, '/auth/signin?paid=1');
+        const back = `/subscribe?ticket=${encodeURIComponent(rawTicket!)}&plan=${sel.plan}&interval=${sel.interval}`;
+        const signupSession = await buildSession(
+          sel.plan, sel.interval, String(reserved), signup.email, back, null, ticket.from ?? from, offer, 'signin', signup.id,
+        );
+        return NextResponse.redirect(signupSession.url!);
+      }
+      if (ticket?.userId) {
+        buyer = findUserById(ticket.userId);
+        buyerEmail = buyer?.email ?? null;
+        payFrom = ticket.from ?? from;
+        fromTicket = true;
+      }
+    }
+
+    if (!buyer || !buyerEmail) {
       // Someone who picked a plan before having an account (every "Get <plan>" on the
       // landing page and /pricing for a visitor) makes one, then comes straight back here with
-      // the same plan. Sign-up, the confirmation email and sign-in all carry callbackUrl. This
-      // used to send them to /auth/signin with nothing, so after signing up they landed on the
-      // leaderboard and the plan they chose was lost.
+      // the same plan. Sign-up, the confirmation email and sign-in all carry callbackUrl.
       // request.url carries the internal localhost origin behind nginx, so an absolute URL built
       // from it points nowhere the browser can reach — see lib/safe-redirect.ts. Stripe's
       // success/cancel URLs below must stay absolute; Stripe resolves those from outside.
@@ -162,11 +215,15 @@ export async function GET(request: NextRequest) {
         `/api/stripe/checkout?plan=${sel.plan}&interval=${sel.interval}${from ? `&from=${from}` : ''}${offer ? `&offer=${offer}` : ''}`));
     }
 
-    const buyer = findUserById(Number(session.user.id));
-    if (alreadySubscribed(buyer)) return redirectToPath(request, '/account/billing#change-plan');
+    if (alreadySubscribed(buyer)) {
+      // Already paying: a signed-in buyer changes plan on the billing page; a pre-login buyer has
+      // nothing left to do but sign in — their account is active now.
+      return redirectToPath(request, fromTicket ? '/auth/signin?paid=1' : '/account/billing#change-plan');
+    }
     const checkoutSession = await buildSession(
-      sel.plan, sel.interval, session.user.id, session.user.email, '/pricing',
-      buyer?.stripe_customer_id, from, offer
+      sel.plan, sel.interval, String(buyer.id), buyerEmail, fromTicket ? '/subscribe' : '/pricing',
+      buyer.stripe_customer_id, payFrom, fromTicket ? null : offer,
+      fromTicket ? 'signin' : 'router',
     );
     return NextResponse.redirect(checkoutSession.url!);
   } catch (error: any) {

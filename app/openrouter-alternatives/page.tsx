@@ -6,7 +6,7 @@ import JsonLd from '@/components/seo/JsonLd';
 import { Faq, type FaqItem } from '@/components/seo/pair/Faq';
 import { ClusterLinks, RouterList, RouterTable, VendorSources, VsTable } from '@/components/seo/routers/RouterBlocks';
 import {
-  CADENCE, CHECKED, CHECKED_ISO, CREDITS, FREE_ROUTER, KEY_CIPHER, MIGRATE_SAMPLE, MODE_COUNT, OPENNESS, OPENROUTER, OTHERS, PUBLISHED_ISO,
+  CADENCE, CHECKED, CHECKED_ISO, CREDITS, KEY_CIPHER, MIGRATE_SAMPLE, MODE_COUNT, OPENNESS, OPENROUTER, OTHERS, PUBLISHED_ISO,
   PAID_ROUTER, ROUTER_APP_ID, ROUTER_BASE_URL, aslEntry, cap, listJoin, word,
 } from '@/components/seo/routers/routers-data';
 import { breadcrumbLd, faqLd, graphLd, itemListLd, pageMeta, webPageLd } from '@/lib/seo';
@@ -25,7 +25,7 @@ import '@/styles/seo-routers.css';
 
 const PATH = '/openrouter-alternatives';
 const TITLE = 'OpenRouter alternatives in 2026, compared';
-const DESCRIPTION = 'OpenRouter alternatives compared: AI routers and gateways with your own keys, no token markup or a free tier, and how to switch from OpenRouter in 3 steps.';
+const DESCRIPTION = 'OpenRouter alternatives compared: AI routers and gateways with your own keys and no token markup, and how to switch from OpenRouter in 3 steps.';
 const H1 = 'OpenRouter alternatives';
 const H1_ACCENT = 'in 2026: AI routers and gateways compared';
 
@@ -78,7 +78,7 @@ export default async function OpenRouterAlternativesPage(): Promise<React.JSX.El
     },
     {
       q: 'Is there a free OpenRouter alternative?',
-      a: `The Smart Router’s Free plan includes ${FREE_ROUTER}. Tokens are billed by each provider to your own account at its own list price. [Plans and prices](/pricing).`,
+      a: `The alternatives on this page that have a free plan are listed with what it covers. The Smart Router is a paid plan and adds no markup on tokens: each provider bills your own account at its own list price. Plans count routed requests — ${PAID_ROUTER}, then ${CREDITS}. [Plans and prices](/pricing).`,
     },
     {
       q: 'Is there an OpenRouter alternative with no markup?',
@@ -98,7 +98,7 @@ export default async function OpenRouterAlternativesPage(): Promise<React.JSX.El
     },
     {
       q: 'How do I migrate from OpenRouter to the Smart Router?',
-      a: `In three steps. Create a free account and add a key for each provider you use. Create a router key. Then point your OpenAI client at ${ROUTER_BASE_URL} instead of OpenRouter’s base URL, and send an auto-* mode such as auto-coding as the model, or a model id exactly as GET /v1/models lists it. The [router documentation](/router/docs) has every parameter.`,
+      a: `In three steps. Sign up and add a key for each provider you use. Create a router key. Then point your OpenAI client at ${ROUTER_BASE_URL} instead of OpenRouter’s base URL, and send an auto-* mode such as auto-coding as the model, or a model id exactly as GET /v1/models lists it. The [router documentation](/router/docs) has every parameter.`,
     },
   ];
 
@@ -150,7 +150,7 @@ export default async function OpenRouterAlternativesPage(): Promise<React.JSX.El
         final={(
           <RdFinal
             title="Move a project in three steps"
-            lead={`Free includes ${FREE_ROUTER}.`}
+            lead="Your own provider keys, zero token markup, on every provider and every mode."
             actions={(
               <CtaRow className="is-stack">
                 <RouterCta cta="openrouter-alt-final-key" />
@@ -231,8 +231,8 @@ export default async function OpenRouterAlternativesPage(): Promise<React.JSX.El
                 'Provider prices passed through with no markup on inference; a fee applies when you buy credits.',
               ],
               [
-                'Free use',
-                `${cap(FREE_ROUTER)}.`,
+                'What it costs',
+                `${cap(PAID_ROUTER)}, then ${CREDITS}.`,
                 'Free models carry low rate limits: 50 requests a day, or 1,000 a day after buying at least 10 credits.',
               ],
             ]}
@@ -262,7 +262,7 @@ export default async function OpenRouterAlternativesPage(): Promise<React.JSX.El
           lead="Three steps, and three lines of code: the base URL, the key and the model."
         >
           <RdRows rows={[
-            ['1. Connect your provider keys', `Create a free account and add a key for each provider you use. The keys are stored encrypted with ${KEY_CIPHER}, and each provider bills you directly at its own list price.`],
+            ['1. Connect your provider keys', `Sign up and add a key for each provider you use. The keys are stored encrypted with ${KEY_CIPHER}, and each provider bills you directly at its own list price.`],
             ['2. Create a router key', 'One aism_ key takes the place of your OpenRouter key in your code and reaches every provider you connected.'],
             ['3. Change the base URL and the model', <>
               Point the client at <code>{ROUTER_BASE_URL}</code> and send an auto-* mode such as <code>auto-coding</code> as the

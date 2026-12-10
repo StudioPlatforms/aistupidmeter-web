@@ -4,6 +4,7 @@
  */
 
 import nodemailer from 'nodemailer';
+import { PLANS } from './entitlements';
 
 // Email configuration from environment variables
 const SMTP_HOST = process.env.SMTP_HOST || 'smtp.gmail.com';
@@ -203,6 +204,9 @@ async function deliver(to: string, subject: string, html: string, text: string, 
   }
 }
 
+/** What a new account is for, which decides what its welcome email may promise. */
+export type WelcomeKind = 'plan' | 'provider' | 'member' | 'paid';
+
 /**
  * Sent once, immediately after an account is created.
  *
@@ -210,42 +214,165 @@ async function deliver(to: string, subject: string, html: string, text: string, 
  * their email before they can sign in, so this email is how the account is finished.
  * Google and GitHub sign-ups get it without one, because the provider has already
  * verified the address.
+ *
+ * There are no free accounts since 2026-11-26, so the email says what comes next for this kind
+ * of account and promises nothing before it:
+ *  - 'plan': a regular account. It pays before it is used; the confirmation link leads on to
+ *    payment for the plan chosen at sign-up.
+ *  - 'provider': a provider account, which is free and goes on to provider set-up.
+ *  - 'member': someone invited to a team's workspace, who goes back to the invitation.
+ *  - 'paid': an account its first payment has just opened (from 2026-12-09 a regular sign-up pays
+ *    before it has an account; lib/pending-signup.ts). With a link (a password account): confirm
+ *    the email to activate the account, then sign in. Without one (Google, GitHub): sign in.
  */
-export async function sendWelcomeEmail(email: string, name?: string | null, verifyLink?: string | null) {
+export async function sendWelcomeEmail(
+  email: string, name?: string | null, verifyLink?: string | null, kind: WelcomeKind = 'plan',
+) {
   const hello = name ? `Hi ${esc(name)},` : '';
+  const hi = name ? `Hi ${name},\n\n` : '';
+  const thanks = `Thank you,\nThe AI Stupid Level team\n${SITE}\n`;
   // Short enough that every row stays on one line on a phone.
-  const rows: Array<[string, string]> = [
-    ['Tracked models', '3 on the free plan'],
-    ['Weekly summary', 'Every Monday'],
-    ['Change alerts', 'When a model moves'],
-  ];
+  const rows: Array<[string, string]> = kind === 'plan' || kind === 'paid'
+    ? [
+      ['Tracked models', `${PLANS.pro.watchedModels} or more`],
+      ['Weekly summary', 'Every Monday'],
+      ['Change alerts', 'When a model moves'],
+    ]
+    : [];
+  const rowsText = rows.length ? rows.map(([k, v]) => `  ${k}: ${v}`).join('\n') + '\n\n' : '';
+  const REFUND = 'risk-free for 7 days: a full refund on your first subscription';
+
   if (verifyLink) {
+    // What the one click leads to, by kind.
+    const next = kind === 'paid'
+      ? {
+        heading: 'Confirm your email to activate your account',
+        preheader: 'Your payment is received. One click, then sign in.',
+        html: `Your payment is received and your plan is ready. Confirm your email address with one click to ` +
+          `activate your account, then sign in.`,
+        text: `Your payment is received and your plan is ready. Confirm your email address to activate your ` +
+          `account, then sign in:\n\n${verifyLink}\n\n`,
+      }
+      : kind === 'plan'
+      ? {
+        heading: 'Confirm your email to continue',
+        preheader: 'One click, then secure payment, and your plan is active.',
+        html: `Confirm your email address with one click; the link takes you straight on to secure payment for ` +
+          `the plan you chose. Your plan is active the moment you pay, ${REFUND}.`,
+        text: `Confirm your email address; the link takes you on to secure payment for the plan you chose:\n\n` +
+          `${verifyLink}\n\nYour plan is active the moment you pay, ${REFUND}.\n\n`,
+      }
+      : kind === 'provider'
+        ? {
+          heading: 'Confirm your email to finish signing up',
+          preheader: 'One click, then add your company and your endpoint.',
+          html: `Confirm your email address with one click, then add your company, your endpoint and your API key. ` +
+            `A provider account is free, with no card.`,
+          text: `Confirm your email address:\n\n${verifyLink}\n\n` +
+            `Then add your company, your endpoint and your API key. A provider account is free, with no card.\n\n`,
+        }
+        : {
+          heading: 'Confirm your email to finish signing up',
+          preheader: 'One click, then back to your invitation.',
+          html: `Confirm your email address with one click; the link takes you back to your invitation.`,
+          text: `Confirm your email address; the link takes you back to your invitation:\n\n${verifyLink}\n\n`,
+        };
+    // A paid account that did not ask for this was signed up, and paid for, by somebody else.
+    const notYou = kind === 'paid'
+      ? 'If you did not sign up, do not confirm: the account stays closed, and you can tell us through the contact page.'
+      : 'If you did not create an account, you can ignore this email and nothing will happen.';
     return deliver(
       email,
-      'Welcome to AI Stupid Level: confirm your email',
+      kind === 'paid' ? 'Confirm your email to activate your AI Stupid Level account' : 'Welcome to AI Stupid Level: confirm your email',
       renderEmail({
-        heading: 'Confirm your email to finish signing up',
-        preheader: 'One click and your account is ready.',
-        intro:
-          `${hello ? `${hello} w` : 'W'}elcome to AI Stupid Level. Confirm your email address to activate your ` +
-          `account; it takes one click. Then choose the models your work depends on, and we will ` +
-          `tell you when their measured performance changes, and just as usefully when it does not.`,
+        heading: next.heading,
+        preheader: next.preheader,
+        intro: `${hello ? `${hello} w` : 'W'}elcome to AI Stupid Level. ${next.html}`,
         rows,
         ctaLabel: 'Confirm my email',
         ctaUrl: verifyLink,
         signoff: true,
         footnote:
           linkFallback(verifyLink) +
-          '<br><br>The link is valid for 24 hours. If you did not create an account, you can ignore ' +
-          'this email and nothing will happen.',
+          `<br><br>The link is valid for 24 hours${kind === 'paid' ? '; the sign-in page sends a new one' : ''}. ${notYou}`,
       }),
-      `${name ? `Hi ${name},\n\n` : ''}Welcome to AI Stupid Level. Confirm your email address to activate your account:\n\n` +
-      `${verifyLink}\n\n` +
-      `Then choose the models your work depends on, and we will tell you when their measured\n` +
+      `${hi}Welcome to AI Stupid Level. ${next.text}` +
+      rowsText +
+      `The link is valid for 24 hours${kind === 'paid' ? '; the sign-in page sends a new one' : ''}. ${notYou}\n\n` +
+      thanks
+    );
+  }
+
+  // An account its first payment has just opened, signed up with Google or GitHub: nothing to
+  // confirm, so this says it is ready and how to get in.
+  if (kind === 'paid') {
+    const signin = `${SITE}/auth/signin`;
+    return deliver(
+      email,
+      'Welcome to AI Stupid Level: your account is active',
+      renderEmail({
+        heading: 'Your account is active',
+        preheader: 'Payment received. Sign in with Google or GitHub to start.',
+        intro:
+          `${hello ? `${hello} y` : 'Y'}our payment is received and your account is active, ${REFUND}. Sign in with the ` +
+          `Google or GitHub account you signed up with, then choose the models your work depends on: we will tell you ` +
+          `when their measured performance changes, and just as usefully when it does not.`,
+        rows,
+        ctaLabel: 'Sign in',
+        ctaUrl: signin,
+        signoff: true,
+        footnote:
+          'You can turn off the weekly summary and alerts any time in your ' +
+          `<a href="${SITE}/account/settings" style="color:#1a73e8;text-decoration:none;">account settings</a>. ` +
+          'We never sell your data and take no money from any model provider.',
+      }),
+      `${hi}Your payment is received and your AI Stupid Level account is active, ${REFUND}.\n\n` +
+      `Sign in with the Google or GitHub account you signed up with:\n${signin}\n\n` +
+      `Then choose the models your work depends on and we will tell you when their measured\n` +
       `performance changes, and when it does not.\n\n` +
-      rows.map(([k, v]) => `  ${k}: ${v}`).join('\n') + '\n\n' +
-      `The link is valid for 24 hours. If you did not create an account, ignore this email.\n\n` +
-      `Thank you,\nThe AI Stupid Level team\n${SITE}\n`
+      rowsText +
+      `You can turn off the summary and alerts any time in your account settings:\n${SITE}/account/settings\n\n` +
+      thanks
+    );
+  }
+
+  // Google and GitHub sign-ups: the address is already confirmed, so this is only the welcome.
+  if (kind === 'provider') {
+    const start = `${SITE}/account/provider/new`;
+    return deliver(
+      email,
+      'Welcome to AI Stupid Level',
+      renderEmail({
+        heading: 'Welcome to AI Stupid Level',
+        preheader: 'Your provider account is created, free and with no card.',
+        intro:
+          `${hello ? `${hello} y` : 'Y'}our provider account is created, free and with no card. Add your company, ` +
+          `your endpoint and your API key, and choose when benchmarking starts.`,
+        ctaLabel: 'Set up my provider account',
+        ctaUrl: start,
+        signoff: true,
+        footnote: 'We never sell your data.',
+      }),
+      `${hi}Your AI Stupid Level provider account is created, free and with no card.\n\n` +
+      `Add your company, your endpoint and your API key, and choose when benchmarking starts:\n${start}\n\n` +
+      thanks
+    );
+  }
+  if (kind === 'member') {
+    return deliver(
+      email,
+      'Welcome to AI Stupid Level',
+      renderEmail({
+        heading: 'Welcome to AI Stupid Level',
+        preheader: 'Your account is created.',
+        intro:
+          `${hello ? `${hello} y` : 'Y'}our account is created. Open your invitation again to join your team's ` +
+          `workspace: its watchlist, its projects and their alerts.`,
+        signoff: true,
+        footnote: 'We never sell your data and take no money from any model provider.',
+      }),
+      `${hi}Your AI Stupid Level account is created. Open your invitation again to join your team's workspace.\n\n` +
+      thanks
     );
   }
   return deliver(
@@ -253,11 +380,11 @@ export async function sendWelcomeEmail(email: string, name?: string | null, veri
     'Welcome to AI Stupid Level',
     renderEmail({
       heading: 'Welcome to AI Stupid Level',
-      preheader: 'Choose the models you depend on, and we will watch them for you.',
+      preheader: 'Your plan is active the moment you complete payment.',
       intro:
-        `${hello ? `${hello} y` : 'Y'}our account is ready. The fastest way to get value from it is to choose ` +
-        `the models your work depends on. We will tell you when their measured performance changes, ` +
-        `and just as usefully when it does not.`,
+        `${hello ? `${hello} y` : 'Y'}our account is created. Your plan is active the moment you complete payment, ` +
+        `${REFUND}. Then choose the models your work depends on: we will tell you when their measured ` +
+        `performance changes, and just as usefully when it does not.`,
       rows,
       ctaLabel: 'Choose your models',
       ctaUrl: `${SITE}/watchlist`,
@@ -267,12 +394,13 @@ export async function sendWelcomeEmail(email: string, name?: string | null, veri
         `<a href="${SITE}/account/settings" style="color:#1a73e8;text-decoration:none;">account settings</a>. ` +
         'We never sell your data and take no money from any model provider.',
     }),
-    `${name ? `Hi ${name},\n\n` : ''}Your AI Stupid Level account is ready.\n\n` +
-    `Choose the models your work depends on and we will tell you when their measured\n` +
+    `${hi}Your AI Stupid Level account is created. Your plan is active the moment you complete payment,\n` +
+    `${REFUND}.\n\n` +
+    `Then choose the models your work depends on and we will tell you when their measured\n` +
     `performance changes, and when it does not:\n${SITE}/watchlist\n\n` +
-    rows.map(([k, v]) => `  ${k}: ${v}`).join('\n') + '\n\n' +
+    rowsText +
     `You can turn off the summary and alerts any time in your account settings:\n${SITE}/account/settings\n\n` +
-    `Thank you,\nThe AI Stupid Level team\n${SITE}\n`
+    thanks
   );
 }
 
@@ -379,12 +507,20 @@ function sendPaidConfirmation(
 }
 
 /**
+ * What an account is left with once its plan is gone, said in the emails below. An account from
+ * before 2026-11-26 (and a provider or workspace member) goes back to the free plan: `keepsFree`,
+ * the default. An account opened since has no free plan: it is kept, with its watchlist and
+ * settings, and is unlocked again when it subscribes (lib/account-access.ts keepsFreePlan).
+ */
+const KEPT = 'Your account, watchlist and settings are kept, and are unlocked again as soon as you subscribe.';
+
+/**
  * Cancel and refund within the 7-day window (lib/paid-start.ts): the plan has ended and every
  * payment on it was refunded. From hello@, so a reply reaches a person.
  */
 export async function sendRefundConfirmationEmail(
   email: string,
-  opts: { planLabel: string; amount: string; ended: string },
+  opts: { planLabel: string; amount: string; ended: string; keepsFree?: boolean },
 ) {
   const intro =
     `We have ended your ${opts.planLabel} subscription and refunded ${opts.amount}, as you asked. ` +
@@ -394,7 +530,9 @@ export async function sendRefundConfirmationEmail(
     ['Refunded', opts.amount],
     ['Ended', opts.ended],
   ];
-  const stay = 'Your account, watchlist and settings stay as they are, on the free plan. You can subscribe again at any time.';
+  const stay = opts.keepsFree === false
+    ? `${KEPT} You can do that at any time.`
+    : 'Your account, watchlist and settings stay as they are, on the free plan. You can subscribe again at any time.';
   const footnote = 'Questions about your refund? Reply to this email and we will help.';
   return deliver(
     email,
@@ -453,13 +591,14 @@ export async function sendTrialEndingEmail(
  */
 export async function sendPaymentFailedEmail(
   email: string,
-  opts: { planLabel: string; amount: string; nextAttempt: string | null },
+  opts: { planLabel: string; amount: string; nextAttempt: string | null; keepsFree?: boolean },
 ) {
   // A payment is tried twice at most (lib/billing-end.ts): this goes out after the first failure,
   // so the attempt it names is the last one.
+  const then = opts.keepsFree === false ? 'your access will end until you subscribe again' : 'your account will move to the free plan';
   const outcome = opts.nextAttempt
-    ? `We will try once more on ${opts.nextAttempt}. If that payment also fails, your subscription will be cancelled, nothing further will be charged, and your account will move to the free plan.`
-    : `If the payment keeps failing, your subscription will be cancelled and your account will move to the free plan.`;
+    ? `We will try once more on ${opts.nextAttempt}. If that payment also fails, your subscription will be cancelled, nothing further will be charged, and ${then}.`
+    : `If the payment keeps failing, your subscription will be cancelled and ${then}.`;
   return deliver(
     email,
     'Your AI Stupid Level payment did not go through',
@@ -484,7 +623,8 @@ export async function sendPaymentFailedEmail(
 }
 
 /** The subscription was cancelled because its payments failed (lib/billing-watch.ts). */
-export async function sendSubscriptionCancelledUnpaidEmail(email: string, opts: { planLabel: string }) {
+export async function sendSubscriptionCancelledUnpaidEmail(email: string, opts: { planLabel: string; keepsFree?: boolean }) {
+  const walled = opts.keepsFree === false;
   return deliver(
     email,
     'Your AI Stupid Level subscription has been cancelled',
@@ -493,14 +633,18 @@ export async function sendSubscriptionCancelledUnpaidEmail(email: string, opts: 
       preheader: 'Your subscription has been cancelled.',
       intro:
         `We could not collect the payment for your ${opts.planLabel} subscription, so it has been cancelled ` +
-        `and your account is now on the free plan. Your account, watchlist and settings are unchanged, ` +
-        `and you can subscribe again at any time.`,
+        (walled
+          ? `and your access has ended. ${KEPT}`
+          : `and your account is now on the free plan. Your account, watchlist and settings are unchanged, ` +
+            `and you can subscribe again at any time.`),
       ctaLabel: 'See plans',
       ctaUrl: `${SITE}/pricing`,
       footnote: `If you think this is a mistake, <a href="${SITE}/contact" style="color:#1a73e8;text-decoration:none;">contact us</a>.`,
     }),
     `We could not collect the payment for your ${opts.planLabel} subscription, so it has been cancelled ` +
-    `and your account is now on the free plan. You can subscribe again at any time:\n${SITE}/pricing\n`
+    (walled
+      ? `and your access has ended. ${KEPT}\n${SITE}/pricing\n`
+      : `and your account is now on the free plan. You can subscribe again at any time:\n${SITE}/pricing\n`)
   );
 }
 
@@ -541,11 +685,13 @@ export async function sendCancellationConfirmedEmail(email: string, opts: { plan
  * The customer cancelled while a payment was owed, so the subscription ended at once
  * (lib/billing-end.ts): nothing more is charged.
  */
-export async function sendCancelledNowEmail(email: string, opts: { planLabel: string }) {
+export async function sendCancelledNowEmail(email: string, opts: { planLabel: string; keepsFree?: boolean }) {
   const body =
     `Your ${opts.planLabel} subscription is cancelled, effective immediately. Nothing further will be charged, ` +
-    `and your account is now on the free plan. Your account, watchlist and settings are unchanged, ` +
-    `and you can subscribe again at any time.`;
+    (opts.keepsFree === false
+      ? `and your access has ended. ${KEPT}`
+      : `and your account is now on the free plan. Your account, watchlist and settings are unchanged, ` +
+        `and you can subscribe again at any time.`);
   return deliver(
     email,
     'Your AI Stupid Level subscription is cancelled',
@@ -561,18 +707,20 @@ export async function sendCancelledNowEmail(email: string, opts: { planLabel: st
   );
 }
 
-/** A cancelled subscription reached its end: the account is on the free plan now. */
-export async function sendSubscriptionEndedEmail(email: string, opts: { planLabel: string }) {
-  const body =
-    `Your ${opts.planLabel} subscription has ended and your account is now on the free plan. ` +
-    `Nothing further will be charged. Your account, watchlist and settings are unchanged, ` +
-    `and you can subscribe again at any time.`;
+/** A cancelled subscription reached its end: the account is on the free plan now, or kept until it subscribes again. */
+export async function sendSubscriptionEndedEmail(email: string, opts: { planLabel: string; keepsFree?: boolean }) {
+  const walled = opts.keepsFree === false;
+  const body = walled
+    ? `Your ${opts.planLabel} subscription has ended. Nothing further will be charged. ${KEPT}`
+    : `Your ${opts.planLabel} subscription has ended and your account is now on the free plan. ` +
+      `Nothing further will be charged. Your account, watchlist and settings are unchanged, ` +
+      `and you can subscribe again at any time.`;
   return deliver(
     email,
     'Your AI Stupid Level subscription has ended',
     renderEmail({
       heading: 'Your subscription has ended',
-      preheader: 'Your account is now on the free plan.',
+      preheader: walled ? 'Your account is kept. Subscribe again at any time.' : 'Your account is now on the free plan.',
       intro: body,
       ctaLabel: 'See plans',
       ctaUrl: `${SITE}/pricing`,

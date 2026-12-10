@@ -48,7 +48,7 @@ export default function LandingNav({ signInHref, signUpHref }: { signInHref: str
         <div className="lp-nav-cta">
           <button type="button" className="lp-quiet lp-hide-sm" onClick={toggleTheme}>Theme</button>
           <a className="lp-quiet lp-hide-sm" href={signInHref}>Log in</a>
-          <a className="lp-btn lp-btn-primary" href={signUpHref}>Sign up free</a>
+          <a className="lp-btn lp-btn-primary" href={signUpHref}>Sign up</a>
           <button type="button" className="lp-menu" aria-expanded={open} aria-controls="lp-sheet" aria-label="Menu"
             onClick={() => setOpen(o => !o)}><i /></button>
         </div>

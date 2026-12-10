@@ -99,7 +99,7 @@ export default async function AiNerfTrackerPage(): Promise<React.JSX.Element> {
     },
     {
       q: 'Can I get an alert when a model I use is nerfed?',
-      a: `Yes. A free account includes a watchlist of ${numWord(FREE.watchedModels)} models with ${ALERT_RULE}.`,
+      a: `Yes. A plan includes a watchlist with ${ALERT_RULE}.`,
     },
   ];
 
@@ -140,7 +140,7 @@ export default async function AiNerfTrackerPage(): Promise<React.JSX.Element> {
             lead={FREE_TIER}
             actions={(
               <CtaRow className="is-stack">
-                <WatchCta cta="nerf-final-watch" label="Watch the models you use →" sub={`${cap(numWord(FREE.watchedModels))} models free · ${ALERT_RULE}`} />
+                <WatchCta cta="nerf-final-watch" label="Watch the models you use →" sub={`Up to ${PLANS.pro.watchedModels} tracked models · ${ALERT_RULE}`} />
                 <div className="seo-cta">
                   <Link className="lp-btn lp-btn-ghost" href="/ai-degradation-tracker" data-cta="nerf-final-tracker">Open the full degradation tracker</Link>
                 </div>

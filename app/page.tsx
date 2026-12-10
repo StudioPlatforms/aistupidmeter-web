@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { slugifyModelName } from '../lib/model-slug';
 import { cookies } from 'next/headers';
-import { permanentRedirect } from 'next/navigation';
+import { permanentRedirect, redirect } from 'next/navigation';
+import { wallPath } from '@/lib/account-gate';
 import HomeClient from './HomeClient';
 import { LAYOUT_COOKIE, toBoardLayout, type BoardLayout } from '../lib/board-layout';
 import { openIdentityDb } from '@/lib/identity-db';
@@ -121,6 +122,11 @@ export default async function HomePage(props: { searchParams: Promise<Record<str
     }
     return <Landing />;
   }
+
+  // Paid-only sign-up (owner, 2026-11-26): a new regular account that has not subscribed yet is held
+  // at the Subscribe wall, so it never reaches the signed-in leaderboard. Grandfathered free accounts
+  // and provider members are not gated (the flag is set in the auth session callback).
+  if ((session.user as any).gated) redirect(wallPath(session.user as any));
 
   // The newest run is a paid view (lib/capabilities 'latest-scores'): a free account's board opens on
   // 24 hours, and its HTML must not carry the latest numbers either.

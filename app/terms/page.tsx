@@ -10,6 +10,8 @@ import ListedHosts from './ListedHosts';
  * of 2026-11-14; keep them in step. Provider marketplace release M12 (the opening): the "Listed hosts and provider
  * accounts" section, kept in ListedHosts.tsx with why it is true.
  * Cancelling starts at Cancel subscription on the billing page (lib/stay-offer.ts); the row says so.
+ * 2026-11-26: an account opened from that day needs a plan (lib/account-gate.ts), and "When a plan ends" says what
+ * each kind of account is left with; the web gate and the API's allowance are what make it true.
  * UPDATED is the day the page last changed for what it says, the day that change is deployed; if the deploy moves,
  * this date moves with it (and lib/legal-dates.ts with it), before the web build.
  */
@@ -20,7 +22,7 @@ export const metadata: Metadata = pageMeta({
   path: '/terms',
 });
 
-const UPDATED = '24 November 2026';
+const UPDATED = '26 November 2026';
 const EMAIL = 'hello@aistupidlevel.info';
 
 const TOC = [
@@ -118,7 +120,7 @@ export default function TermsPage() {
       <RdSection id="plans" n={n('plans')} title="Plans, trials and payment">
         <RdRows rows={[
           ['Prices', 'Prices are in US dollars and shown on the pricing page, excluding any applicable tax. Payments are processed by Stripe.'],
-          ['Paying for a plan', 'You pay for a plan when you subscribe, and again at each renewal.'],
+          ['Paying for a plan', 'You pay for a plan when you subscribe, and again at each renewal. An account opened on or after 26 November 2026 needs a plan before it can be used; a provider account, for listing models, needs none.'],
           ['Changing plan', 'A move to a dearer plan, or to yearly billing, is charged at once, less the unused part of your current plan, and applies when that payment succeeds. A move to a cheaper plan credits the unused part to your next invoices; if you then use the 7-day refund, every payment is refunded and that credit is removed. Changing plan during a trial ends the trial, and the new plan is charged at once.'],
           ['7-day refund', 'Within 7 days of your first subscription on an account, Cancel and refund on the billing page ends the plan at once and we refund the full amount you paid. This is in addition to the EU right of withdrawal below.'],
           ['Earlier free trials', 'A subscription that began with a free trial is charged when the trial ends, unless you cancel before then.'],
@@ -126,7 +128,8 @@ export default function TermsPage() {
           ['Cancelling', 'Cancel any time with Cancel subscription on your billing page. You keep the paid plan until the end of the period already paid for, and you are not charged again.'],
           ['Price changes', 'We will tell you about a price change for your subscription at least 30 days before it applies. You can cancel before then.'],
           ['Refunds', 'Except for the 7-day refund above, where the law requires it (see the next section), or where we say otherwise in writing (for example the assessment’s refund promise), payments are not refunded.'],
-          ['Failed payments', 'If a payment fails, Stripe retries it. If the subscription is cancelled because payment could not be collected, the account returns to the Free plan.'],
+          ['Failed payments', 'If a payment fails, Stripe retries it. If the subscription is cancelled because payment could not be collected, the plan ends as described in the next row.'],
+          ['When a plan ends', 'When a plan ends, by cancellation, refund or an unpaid renewal, paid access ends. An account opened before 26 November 2026 returns to the Free plan it had. An account opened on or after that day is kept, with its watchlist and settings, and can be used again once it subscribes. Smart Router credits you have bought stay usable in both cases.'],
         ]} />
       </RdSection>
 

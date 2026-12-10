@@ -43,7 +43,6 @@ const num = (id: string) => tocNumber(TOC, id);
 
 export default async function AiBenchmarksPage(): Promise<React.JSX.Element> {
   const c = countsOf(await getPrice());
-  const freeRequests = PLANS.free.routerRequestsPerMonth.toLocaleString('en-US');
   const suiteLinks = SUITE_KEYS.map((k) => `[${BENCH[k].label}](${BENCH[k].path})`);
   const modes = { coding: BEST.coding.routerModel, reasoning: BEST.reasoning.routerModel, tooling: BEST.agents.routerModel };
   const w = COMBINED_WEIGHTS;
@@ -86,7 +85,7 @@ export default async function AiBenchmarksPage(): Promise<React.JSX.Element> {
     },
     {
       q: 'Can I route requests on these benchmarks automatically?',
-      a: `Yes. The Smart Router is one OpenAI-compatible endpoint with auto-* routing modes: auto-best follows the Combined board, and ${modes.coding}, ${modes.reasoning} and ${modes.tooling} follow their boards. Routing is drift-aware by default, uses your own provider keys and adds zero markup on tokens; Free includes ${freeRequests} routed requests a month.`,
+      a: `Yes. The Smart Router is one OpenAI-compatible endpoint with auto-* routing modes: auto-best follows the Combined board, and ${modes.coding}, ${modes.reasoning} and ${modes.tooling} follow their boards. Routing is drift-aware by default, uses your own provider keys and adds zero markup on tokens.`,
     },
   ];
 
@@ -124,7 +123,7 @@ export default async function AiBenchmarksPage(): Promise<React.JSX.Element> {
         final={(
           <RdFinal
             title="Route each request on the boards"
-            lead={`One OpenAI-compatible endpoint, your own provider keys and zero markup on tokens. Free includes ${freeRequests} routed requests a month. No card.`}
+            lead={`One OpenAI-compatible endpoint, your own provider keys and zero markup on tokens.`}
             actions={(
               <CtaRow>
                 <RouterCta cta="bench-hub-final-router" />
@@ -216,8 +215,7 @@ export default async function AiBenchmarksPage(): Promise<React.JSX.Element> {
             <p>
               The Smart Router is one OpenAI-compatible endpoint. Its <code>{modes.coding}</code>, <code>{modes.reasoning}</code> and{' '}
               <code>{modes.tooling}</code> modes follow their boards, and <code>auto-best</code> follows the Combined board. Routing is
-              drift-aware by default, uses your own provider keys and adds zero markup on tokens; Free includes {freeRequests} routed
-              requests a month.
+              drift-aware by default, uses your own provider keys and adds zero markup on tokens.
             </p>
             <p>The modes are described in the <Link href="/router/docs#strategies">router documentation</Link>.</p>
           </RdProse>

@@ -73,7 +73,7 @@ function OutageCtas({ page, section, primaryRouter }: { page: string; section: s
       cta={`${page}-${section}-router`}
       ghost={!primaryRouter}
       label="Route around it with the Smart Router →"
-      sub={`Skips a provider that is not answering and routes to the next best model · your own keys · ${n(FREE.routerRequestsPerMonth)} requests a month free`}
+      sub={`Skips a provider that is not answering and routes to the next best model · your own keys · zero token markup`}
     />
   );
   const alerts = (
@@ -82,7 +82,7 @@ function OutageCtas({ page, section, primaryRouter }: { page: string; section: s
       ghost={primaryRouter}
       next="/account/settings#email"
       label="Email me when it stops answering →"
-      sub="Free account · provider alerts on any plan · an email after 20 minutes without an answer, and again when it comes back"
+      sub="Provider alerts on any plan · an email after 20 minutes without an answer, and again when it comes back"
     />
   );
   return <CtaRow>{primaryRouter ? <>{router}{alerts}</> : <>{alerts}{router}</>}</CtaRow>;
@@ -160,7 +160,7 @@ export default async function ProviderStatusPage({ vendor }: { vendor: Vendor })
     ['When a check fails', 'We ask again fifteen seconds later and record the second answer, so one dropped connection is not published as ten minutes of outage. If the provider still cannot be reached, we test our own side before blaming theirs: whether our server stalled while the check was in flight, whether other providers failed to connect at the same moment, and whether two independent control endpoints answer. Any of those means the failure was ours: it is published as not measured and counts as neither uptime nor downtime.'],
     ['What “answered” means', <>The provider returned usable content. It does not mean the model was correct, fast or good; that is what the <Link href="/">benchmarks</Link> are for.</>],
     ['Where from', `One probe, every ${interval} minutes, from one machine in Germany, on one account. A provider can be down for us and up for you, or the reverse; if your own traffic disagrees with this page, trust your own traffic.`],
-    ['The same data by API', <>GET <code>/api/v1/providers</code> and GET <code>/api/v1/analytics/provider-reliability</code> return these figures with a free Data API key; both are on the <Link href="/api-docs">API reference</Link>.</>],
+    ['The same data by API', <>GET <code>/api/v1/providers</code> and GET <code>/api/v1/analytics/provider-reliability</code> return these figures with a Data API key; both are on the <Link href="/api-docs">API reference</Link>.</>],
   ];
 
   /* ── FAQ: one array feeds the visible rows and the FAQPage structured data ── */
@@ -198,8 +198,8 @@ export default async function ProviderStatusPage({ vendor }: { vendor: Vendor })
     },
     {
       q: `Can I get an alert when the ${apiName} API goes down?`,
-      a: `Yes, on any plan. A free account can turn on provider outage emails in [account settings](/account/settings#email): when a provider you track or have connected keys for stops answering our checks for 20 minutes or more you get an email, and another when it answers again. ` +
-        `The [Smart Router](/router) handles the outage itself: it skips a provider that is not answering and routes the request to the next best model, on your own provider keys, with ${n(FREE.routerRequestsPerMonth)} routed requests a month free.`,
+      a: `Yes, on any plan. You can turn on provider outage emails in [account settings](/account/settings#email): when a provider you track or have connected keys for stops answering our checks for 20 minutes or more you get an email, and another when it answers again. ` +
+        `The [Smart Router](/router) handles the outage itself: it skips a provider that is not answering and routes the request to the next best model, on your own provider keys, with zero token markup.`,
     },
   ];
 
@@ -447,8 +447,8 @@ export default async function ProviderStatusPage({ vendor }: { vendor: Vendor })
               {[
                 { title: 'Separate the account from the service', detail: `A 401, 403 or a 429 that mentions quota or billing is your key or your account, and no status page will show it. A 5xx, a timeout or a 429 rate limit is the service. This page shows what ${vendor.apiHost} answered to our own account at the same time.` },
                 { title: 'Retry with backoff, briefly', detail: 'For 429 and 5xx, wait and retry with exponential backoff and a cap. If the failures persist across requests, stop retrying: you are adding load to a provider that is already struggling and latency to your own users.' },
-                { title: 'Route around it', detail: `The Smart Router is one OpenAI-compatible endpoint over every provider we benchmark. It skips a provider that is not answering and sends the request to the next best model, on your own provider keys, with your fallback order if you set one. ${n(FREE.routerRequestsPerMonth)} routed requests a month are free.` },
-                { title: 'Be told when it is over', detail: 'Turn on provider outage emails: one when a provider you track or have connected keys for stops answering our checks for 20 minutes or more, and another when it answers again. Free account, any plan.' },
+                { title: 'Route around it', detail: `The Smart Router is one OpenAI-compatible endpoint over every provider we benchmark. It skips a provider that is not answering and sends the request to the next best model, on your own provider keys, with your fallback order if you set one.` },
+                { title: 'Be told when it is over', detail: 'Turn on provider outage emails: one when a provider you track or have connected keys for stops answering our checks for 20 minutes or more, and another when it answers again. Any plan.' },
               ].map((s, i) => (
                 <li key={s.title} {...up(`${i * 0.08}s`, 'lp-step')}>
                   <p className="lp-step-n">{String(i + 1).padStart(2, '0')}</p>
@@ -527,7 +527,7 @@ export default async function ProviderStatusPage({ vendor }: { vendor: Vendor })
 
         <RdFinal
           title="Hear it from the probe, not from your users"
-          lead={`Free account: every ranking over 24 hours, 7 days and ${FREE.historyDays} days, a ${FREE.watchedModels}-model watchlist with email alerts, ${n(FREE.routerRequestsPerMonth)} routed requests a month and a Data API key. No card.`}
+          lead={`From $${PLANS.pro.priceMonthly}/mo: every category ranking with the newest run as it lands, a ${PLANS.pro.watchedModels}-model watchlist with email alerts, ${n(PLANS.pro.routerRequestsPerMonth)} routed requests a month and a Data API key.`}
           actions={(
             <CtaRow>
               <SignupCta cta={`${page}-final-alerts`} next="/account/settings#email" label="Email me when it stops answering →" sub="Provider outage emails on any plan, for the providers you track or have connected keys for" />

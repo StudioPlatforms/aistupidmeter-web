@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
+import { toSubscribeIfWalled } from '@/lib/walled-client';
 
 // Styles
 import '../../../styles/vintage.css';
@@ -324,6 +325,7 @@ export default function ModelDetailClient({
     })
       .then(r => r.json().catch(() => null))
       .then(d => {
+        if (toSubscribeIfWalled(d)) return;
         if (d?.success) setTrackNote({ kind: 'tracked' });
         else if (d?.error === 'watchlist_limit_reached') setTrackNote({ kind: 'limit', message: typeof d.message === 'string' ? d.message : undefined });
         else setTrackNote({ kind: 'error' });

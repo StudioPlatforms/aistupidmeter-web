@@ -200,7 +200,7 @@ export default async function AiDriftDetectionPage(): Promise<React.JSX.Element>
             lead={FREE_TIER}
             actions={(
               <CtaRow>
-                <WatchCta cta="drift-final-watch" label="Watch the models you use →" sub={`${cap(numWord(FREE.watchedModels))} models free · ${ALERT_RULE}`} />
+                <WatchCta cta="drift-final-watch" label="Watch the models you use →" sub={`Up to ${PLANS.pro.watchedModels} tracked models · ${ALERT_RULE}`} />
                 <div className="seo-cta">
                   <Link className="lp-btn lp-btn-ghost" href="/methodology" data-cta="drift-final-methodology">Read the methodology</Link>
                 </div>

@@ -114,8 +114,11 @@ export function analyticsCsv(x: AnalyticsExport): string {
   csv += csvRow(['Export Date', x.exportDateText]) + csvRow(['Time Range', x.timeRange]);
   csv += csvRow(['Total Requests', o.totalRequests]) + csvRow(['Success Rate', o.successRate]);
   csv += csvRow(['Total Cost', `$${o.totalCost}`]) + csvRow(['Total Tokens', o.totalTokens]);
-  if (x.costSavings) {
-    csv += `\n# COST SAVINGS\n${csvRow(['Actual Cost', `$${x.costSavings.actualCost}`])}${csvRow(['Worse Case', `$${x.costSavings.worstCaseCost}`])}${csvRow(['Savings', `$${x.costSavings.savings}`])}`;
+  // Routed requests against the top-scoring model each could have used; nothing from an API without the comparison.
+  if (x.costSavings && x.costSavings.basis === 'top_model') {
+    const cs = x.costSavings;
+    csv += `\n# COST SAVINGS\n${csvRow(['Routed Requests Counted', cs.requests ?? cs.totalRequests])}${csvRow(['Actual Cost', `$${cs.actualCost}`])}`
+      + `${csvRow(['On The Top-Scoring Model', `$${cs.comparisonCost ?? ''}`])}${csvRow(['Savings', `$${cs.savings}`])}`;
   }
   if (x.overview.providers.length > 0) {
     csv += '\n# PROVIDER BREAKDOWN\nProvider,Requests,Percentage,Total Cost\n';

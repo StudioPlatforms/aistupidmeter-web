@@ -179,7 +179,6 @@ export default async function PairPage(props: { params: Promise<{ pair: string }
   const codingTasks = price?.coding?.tasks ?? null;
   const reasoningTasks = price?.reasoning?.tasks ?? null;
   const toolingTasks = price?.tooling?.tasks ?? null;
-  const freeRequests = PLANS.free.routerRequestsPerMonth.toLocaleString('en-US');
 
   const boardFallback = (what: string, href: string, label: string) =>
     `Both models get the same ${what} on the same schedule; their current places, with standard errors and statistical ties, are on the [${label}](${href}) page.`;
@@ -189,7 +188,7 @@ export default async function PairPage(props: { params: Promise<{ pair: string }
       choose.b.length ? `Choose ${B} when ${choose.b.join('; ')}.` : '',
     ].filter(Boolean).join(' ')
     : nothingSeparates(a, b);
-  const routerAnswer = `Yes. The Smart Router is one OpenAI-compatible endpoint with 14 auto-* routing modes: a quality mode such as auto-coding sends each request to the model placing highest on that board, the value modes pick within 5 points of the best and then the cheapest measured cost per run, and auto-split sends traffic by weights you set. Routing is drift-aware by default, uses your own provider keys and adds zero markup on tokens. Free includes ${freeRequests} routed requests a month.`;
+  const routerAnswer = `Yes. The Smart Router is one OpenAI-compatible endpoint with 14 auto-* routing modes: a quality mode such as auto-coding sends each request to the model placing highest on that board, the value modes pick within 5 points of the best and then the cheapest measured cost per run, and auto-split sends traffic by weights you set. Routing is drift-aware by default, uses your own provider keys and adds zero markup on tokens.`;
 
   const faq: FaqItem[] = [
     { q: `Is ${A} better than ${B} for coding?`, a: [codingText, passRate].filter(Boolean).join(' ') || boardFallback('repository debugging tasks, re-tested every four hours', '/best-llm-for-coding', 'best LLM for coding') },

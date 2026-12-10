@@ -235,8 +235,11 @@ export default function RouterSidebar() {
         </div>
       </div>
       <div className="st-me-plan">
-        <span>{planName(plan)} plan</span>
-        {plan === 'free' ? <a href="/pricing">Upgrade</a> : <a href="/account/billing">Manage</a>}
+        {/* A walled account (a new sign-up with no plan yet) has no plan at all, Free included. */}
+        <span>{(session.user as any).gated ? 'No plan yet' : `${planName(plan)} plan`}</span>
+        {(session.user as any).gated
+          ? <a href="/subscribe">Choose a plan</a>
+          : plan === 'free' ? <a href="/pricing">Upgrade</a> : <a href="/account/billing">Manage</a>}
       </div>
       <div className="st-me-act">
         <button type="button" onClick={toggleTheme}>Theme</button>

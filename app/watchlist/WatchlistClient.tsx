@@ -109,11 +109,10 @@ export default function WatchlistClient() {
               <p className="lp-lead lp-intro" style={{ ['--d' as string]: '.12s' }}>
                 Pick the models your product actually uses and we will tell you when their
                 measured performance changes — and, just as usefully, when it does not.
-                Three models on the free plan.
               </p>
               <div className="lp-cta lp-intro" style={{ ['--d' as string]: '.18s' }}>
                 <Link href="/auth/signup" className="lp-btn lp-btn-primary lp-btn-lg">
-                  Create a free account <span className="lp-ar" aria-hidden="true">→</span>
+                  Create account <span className="lp-ar" aria-hidden="true">→</span>
                 </Link>
                 <Link href="/auth/signin?callbackUrl=%2Fwatchlist" className="lp-btn lp-btn-ghost lp-btn-lg">Sign in</Link>
               </div>
@@ -121,7 +120,7 @@ export default function WatchlistClient() {
             <div className="sc-guest-card lp-intro" style={{ ['--d' as string]: '.26s' }}>
               <p className="sc-guest-label">What you get</p>
               <ul className="lp-ticks">
-                <li><b>{PLANS.free.watchedModels} models free</b>, {paidCaps()}.</li>
+                <li><b>Track the models you depend on</b> — {paidCaps()}.</li>
                 <li><b>Change alerts</b> by email, sent the day a confirmed drop or a task-level regression appears.</li>
                 <li><b>A weekly digest</b> on Mondays: what moved across everything you track, and what held steady.</li>
                 <li><b>Tracking and alerting are separate choices</b>: watch as many as your plan allows, and be interrupted only about the ones you actually run.</li>

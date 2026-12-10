@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import AuthShell from '@/components/auth/AuthShell';
 import { safeReturnPath } from '@/lib/return-path';
+import { GitHubIcon, GoogleIcon } from '@/components/auth/OAuthIcons';
 
 /**
  * What each sign-in failure code (auth.ts, SignInFailure) means to the person.
@@ -13,7 +14,7 @@ import { safeReturnPath } from '@/lib/return-path';
  */
 const FAILURE: Record<string, string> = {
   missing: 'Enter your email address and password.',
-  no_account: 'No account uses this email address. Check it for typos, or create a free account below.',
+  no_account: 'No account uses this email address. Check it for typos, or create an account below: an account is opened when its plan is paid.',
   wrong_password: 'Incorrect password. Try again, or use “Forgot password?” to choose a new one.',
   use_google: 'This account signs in with Google. Use “Continue with Google” below.',
   use_github: 'This account signs in with GitHub. Use “Continue with GitHub” below.',
@@ -30,10 +31,22 @@ export { safeReturnPath };
 export function SignInForm() {
   const searchParams = useSearchParams();
   const verified = searchParams.get('verified');
+  // Back from paying (app/api/stripe/return): the account its payment opened signs in with the
+  // provider it signed up with, so that button is the one to press.
+  const paid = searchParams.get('paid') === '1';
+  const paidVia = paid ? searchParams.get('via') : null;
+  // Auth.js sends a Google or GitHub sign-in that did not finish (a cancelled consent screen, most
+  // often) back here with ?error=…; until 2026-12-09 the page said nothing about it.
+  const providerError = searchParams.get('error');
   const returnTo = safeReturnPath(searchParams.get('callbackUrl'));
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [unverified, setUnverified] = useState(false);
+  // A new paid-only account that confirmed its email but has not paid yet (auth.ts throws
+  // `needs_subscription`): it is shown a "finish your subscription" note with a button that resumes
+  // payment without a session (owner, 2026-11-26).
+  const [needsSub, setNeedsSub] = useState(false);
+  const [resumeState, setResumeState] = useState<'idle' | 'sending' | 'failed'>('idle');
   const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
   const [loading, setLoading] = useState(false);
 
@@ -41,6 +54,7 @@ export function SignInForm() {
     e.preventDefault();
     setError('');
     setUnverified(false);
+    setNeedsSub(false);
     setLoading(true);
 
     try {
@@ -54,6 +68,9 @@ export function SignInForm() {
         if (result.code === 'unverified') {
           setUnverified(true);
           setResendState('idle');
+        } else if (result.code === 'needs_subscription') {
+          setNeedsSub(true);
+          setResumeState('idle');
         } else {
           setError(FAILURE[result.code ?? ''] ?? 'Sign-in failed. Please try again in a moment.');
         }
@@ -66,6 +83,32 @@ export function SignInForm() {
     } catch {
       setError('Sign-in failed. Please try again in a moment.');
       setLoading(false);
+    }
+  };
+
+  /**
+   * Resume a paid-only sign-up's payment. The password was just typed into the form and proved
+   * correct (the gate fires only after it does), so /api/auth/resume-payment re-checks it and hands
+   * back a one-use pay-ticket URL. No session is created until the subscription is paid.
+   */
+  const resumePayment = async () => {
+    setResumeState('sending');
+    try {
+      const r = await fetch('/api/auth/resume-payment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: formData.email, password: formData.password }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (r.ok && typeof data?.url === 'string') { window.location.href = data.url; return; }
+      // Paid in the meantime: a normal sign-in works now.
+      if (r.ok && data?.ready) {
+        const res = await signIn('credentials', { email: formData.email, password: formData.password, redirect: false });
+        if (!res?.error) { window.location.href = returnTo; return; }
+      }
+      setResumeState('failed');
+    } catch {
+      setResumeState('failed');
     }
   };
 
@@ -88,7 +131,7 @@ export function SignInForm() {
     signIn(provider, { callbackUrl: returnTo });
   };
 
-  const quiet = !unverified && !error;
+  const quiet = !unverified && !error && !needsSub;
   const signupHref = returnTo === '/' ? '/auth/signup' : `/auth/signup?callbackUrl=${encodeURIComponent(returnTo)}`;
 
   return (
@@ -104,6 +147,21 @@ export function SignInForm() {
       {verified === '1' && quiet && (
         <div className="au-note au-note-good" role="status">
           Your email is confirmed. Sign in to start using your account.
+        </div>
+      )}
+      {paid && quiet && (
+        <div className="au-note au-note-good" role="status">
+          <b>Payment received.</b> Your account is active.{' '}
+          {paidVia === 'google' ? 'Continue with Google below to open it.'
+            : paidVia === 'github' ? 'Continue with GitHub below to open it.'
+            : 'Sign in to get started.'}
+        </div>
+      )}
+      {providerError && quiet && !paid && (
+        <div className="au-note au-note-warn" role="status">
+          {providerError === 'OAuthAccountNotLinked'
+            ? 'This address already has an account that signs in another way. Use the method you signed up with.'
+            : 'That sign-in was not completed, and nothing was changed. Try again below.'}
         </div>
       )}
       {searchParams.get('sso') === 'required' && quiet && (
@@ -138,6 +196,19 @@ export function SignInForm() {
         </div>
       )}
 
+      {needsSub && (
+        <div className="au-note au-note-warn" role="alert">
+          <b>One step left: start your subscription.</b> Your email is confirmed. AI Stupid Level is a paid
+          service — choose a plan and pay to activate your account, then sign in here.
+          <div style={{ marginTop: 10 }}>
+            <button type="button" className="au-btn au-btn-primary au-btn-sm" onClick={resumePayment} disabled={resumeState === 'sending'}>
+              {resumeState === 'sending' ? 'One moment…' : 'Continue to payment'}
+            </button>
+            {resumeState === 'failed' && <p style={{ marginTop: 8 }}>That did not work. Please try again in a moment.</p>}
+          </div>
+        </div>
+      )}
+
       {error && <div className="au-note au-note-bad" role="alert">{error}</div>}
 
       <form className="au-form" onSubmit={handleSubmit}>
@@ -156,12 +227,12 @@ export function SignInForm() {
 
       <div className="au-or">or</div>
       <div className="au-stack">
-        <button type="button" className="au-btn au-btn-ghost au-btn-block" onClick={() => handleOAuthSignIn('google')} disabled={loading}>Continue with Google</button>
-        <button type="button" className="au-btn au-btn-ghost au-btn-block" onClick={() => handleOAuthSignIn('github')} disabled={loading}>Continue with GitHub</button>
+        <button type="button" className={`au-btn ${paidVia === 'google' ? 'au-btn-primary' : 'au-btn-ghost'} au-btn-block`} onClick={() => handleOAuthSignIn('google')} disabled={loading}><GoogleIcon />Continue with Google</button>
+        <button type="button" className={`au-btn ${paidVia === 'github' ? 'au-btn-primary' : 'au-btn-ghost'} au-btn-block`} onClick={() => handleOAuthSignIn('github')} disabled={loading}><GitHubIcon />Continue with GitHub</button>
         <Link href="/auth/sso" className="au-btn au-btn-ghost au-btn-block">Continue with SSO</Link>
       </div>
 
-      <p className="au-alt">New to AI Stupid Level? <Link href={signupHref}>Create a free account</Link></p>
+      <p className="au-alt">New to AI Stupid Level? <Link href={signupHref}>Create an account</Link></p>
     </AuthShell>
   );
 }

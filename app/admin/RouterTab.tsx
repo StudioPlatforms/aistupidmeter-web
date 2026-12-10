@@ -3,25 +3,12 @@
 import { useState } from 'react';
 import { Pane, Stats, Stat, Meter, ProviderMark, Tag, Note } from '@/components/studio';
 import { isUnlimited } from '@/lib/entitlements';
+import { savingsSince } from '@/lib/router-savings';
 import type { AdminOverview, RouterUser } from '@/lib/admin-types';
 import { AccountCell, EmptyRow, StatusPill } from './bits';
 import { ChartPane, DayColumns } from './AdminCharts';
 import { ROUTED } from './OverviewTab';
-import { ago, compact, fullDate, num, pct, planLabel, usd, PROVIDER_NAME } from './format';
-
-const CAUSE: Record<string, string> = {
-  no_provider_key: 'No provider key saved',
-  // M8: an automatic request from an account whose only routes are listed hosts, under Model source All.
-  no_auto_candidates: 'Automatic routing with listed hosts only',
-  client_auth: 'Provider rejected the key',
-  client_request: 'Provider rejected the request',
-  client_quota: 'Provider account out of credit',
-  client_rate_limit: 'Provider rate-limited the key',
-  refusal: 'Model declined the request',
-  model: 'Model did not answer',
-  unknown: 'Unknown provider error',
-  unclassified: 'Unclassified',
-};
+import { ago, compact, fine, fullDate, num, pct, planLabel, usd, FAILURE_CAUSE as CAUSE, PROVIDER_NAME } from './format';
 
 function Allowance({ u }: { u: RouterUser }) {
   const unlimited = isUnlimited(u.limit);
@@ -97,7 +84,7 @@ export default function RouterTab({ data }: { data: AdminOverview }) {
 
       <Pane
         title="Who is using the Smart Router"
-        sub="Successful requests this calendar month against each plan's allowance (a workspace plan included). Failed requests are not counted. Prepaid credits are added to what is left."
+        sub={<>Successful requests this calendar month against each plan&apos;s allowance (a workspace plan included). Failed requests are not counted. Prepaid credits are added to what is left. Saved is what each account&apos;s own dashboard shows: its routed requests&apos; tokens on the top-scoring model each could have used, less what they cost{t.savedSince ? `, counted from ${savingsSince(t.savedSince)}` : ''}{t.saved !== null && <> (customers in all: {fine(t.saved)})</>}. Open an account for every detail of its routing.</>}
         actions={
           <div className="ad-actions">
             <div className="st-seg" role="group" aria-label="Which accounts">
@@ -114,19 +101,22 @@ export default function RouterTab({ data }: { data: AdminOverview }) {
             <thead>
               <tr>
                 <th>Account</th><th>This month</th><th className="is-num">Left</th><th className="is-num">30 days</th>
-                <th className="is-num">Last</th><th className="is-num ad-hide-md">Keys</th><th>Providers</th>
+                <th className="is-num">Last</th><th className="is-num" title="As the account's own dashboard shows it: routed requests against the top-scoring model each could have used">Saved</th><th className="is-num ad-hide-md">Keys</th><th>Providers</th>
                 <th className="ad-hide-md">Top model</th><th className="ad-hide-md">Mode</th>
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 && <EmptyRow cols={9}>{scope === 'month' ? 'No customer has routed a request this month.' : 'No router accounts yet.'}</EmptyRow>}
+              {rows.length === 0 && <EmptyRow cols={10}>{scope === 'month' ? 'No customer has routed a request this month.' : 'No router accounts yet.'}</EmptyRow>}
               {rows.map(u => (
                 <tr key={u.userId}>
-                  <td><AccountCell email={u.email} internal={u.internal} sub={<>{planLabel(u.plan)}{u.plan !== 'free' && <StatusPill status={u.status} />}</>} /></td>
+                  <td><AccountCell email={u.email} internal={u.internal} href={`/admin/router/${u.userId}`} linkTitle={`${u.email}: every Smart Router detail`} sub={<>{planLabel(u.plan)}{u.plan !== 'free' && <StatusPill status={u.status} />}</>} /></td>
                   <td><Allowance u={u} /></td>
                   <td className="is-num">{u.remaining === null ? 'No limit' : num(u.remaining)}{u.credits > 0 && <span className="st-faint" title="Prepaid credits included"> +{num(u.credits)} cr</span>}</td>
                   <td className="is-num" title={`${num(u.last30Success)} of ${num(u.last30)} succeeded`}>{num(u.last30)}</td>
                   <td className="is-num" title={fullDate(u.lastAt)}>{ago(u.lastAt)}</td>
+                  <td className="is-num" title={u.savedRequests === null ? undefined : u.savedRequests === 0 ? 'No routed request to compare yet' : `${num(u.savedRequests)} routed request${u.savedRequests === 1 ? '' : 's'} counted`}>
+                    {u.saved === null || !u.savedRequests ? <span className="st-faint">—</span> : fine(u.saved)}
+                  </td>
                   <td className="is-num ad-hide-md" title={u.keyLastUsedAt ? `Last used ${fullDate(u.keyLastUsedAt)}` : 'Never used'}>{u.keysActive}<span className="st-faint">/{u.keysTotal}</span></td>
                   <td><Providers u={u} /></td>
                   <td className="ad-hide-md">

@@ -445,13 +445,31 @@ export interface TimelineData {
   }>;
 }
 
+/**
+ * GET /router/analytics/cost-savings. With `basis: 'top_model'` the figure compares each routed request with the
+ * top-scoring model the account could have used (lib/router-savings.ts). An API without `basis` sends an older
+ * figure, which the pages do not show.
+ */
 export interface CostSavings {
+  basis?: 'top_model';
+  /** The day counting began, YYYY-MM-DD. */
+  since?: string;
+  /** Routed requests that are counted. */
+  requests?: number;
   actualCost: string;
-  worstCaseCost: string;
+  /** The counted requests' tokens on their comparison models, at list price. */
+  comparisonCost?: string;
   savings: string;
   savingsPercentage: string;
   totalRequests: number;
-  averageCostPerRequest: string;
+  averageCostPerRequest?: string;
+  comparedWith?: Array<{ model: string; requests: number; comparisonCost: string; actualCost: string }>;
+  /** Answered requests that are not counted, by why. */
+  notCounted?: { named: number; split: number; endpoints: number; unrecorded: number };
+  endpointRequests?: number;
+  message?: string;
+  /** The older figure's comparison; absent from an API that sends `basis`. */
+  worstCaseCost?: string;
 }
 
 export interface RecentRequest {

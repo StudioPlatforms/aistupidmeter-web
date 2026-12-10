@@ -7,7 +7,7 @@ import JsonLd from '@/components/seo/JsonLd';
 import { Faq, type FaqItem } from '@/components/seo/pair/Faq';
 import { ClusterLinks, ClusterTags } from '@/components/seo/routers/RouterBlocks';
 import {
-  CADENCE, CHECKED_ISO, PUBLISHED_ISO, CREDITS, CURL_SAMPLE, FREE_ROUTER, KEY_CIPHER, MAX_FALLBACKS, MODE_COUNT, OPENNESS, OPENROUTER,
+  CADENCE, CHECKED_ISO, PUBLISHED_ISO, CREDITS, CURL_SAMPLE, KEY_CIPHER, MAX_FALLBACKS, MODE_COUNT, OPENNESS, OPENROUTER,
   OTHERS, PAID_ROUTER, ROUTER_APP_ID, ROUTER_BASE_URL, VALUE_FLOOR_POINTS, listJoin, word,
 } from '@/components/seo/routers/routers-data';
 import { breadcrumbLd, faqLd, graphLd, pageMeta, webPageLd } from '@/lib/seo';
@@ -84,7 +84,7 @@ export default async function AiAggregatorPage(): Promise<React.JSX.Element> {
     },
     {
       q: 'Does an AI aggregator cost more than calling providers directly?',
-      a: `Not on tokens with the Smart Router: requests go out with your own keys and each provider bills you at its own list price. Plans count routed requests instead. Free includes ${FREE_ROUTER}. ${PAID_ROUTER}. Past an allowance, ${CREDITS}. [Plans and prices](/pricing).`,
+      a: `Not on tokens with the Smart Router: requests go out with your own keys and each provider bills you at its own list price. Plans count routed requests instead. ${PAID_ROUTER}. Past an allowance, ${CREDITS}. [Plans and prices](/pricing).`,
     },
     {
       q: 'Which AI aggregators and routers are there?',
@@ -138,7 +138,7 @@ export default async function AiAggregatorPage(): Promise<React.JSX.Element> {
         final={(
           <RdFinal
             title="Every model on the leaderboard, one key"
-            lead={`Free includes ${FREE_ROUTER}.`}
+            lead="Your own provider keys, zero token markup, on every provider and every mode."
             actions={(
               <CtaRow>
                 <RouterCta cta="ai-aggregator-final-key" />
@@ -176,7 +176,7 @@ export default async function AiAggregatorPage(): Promise<React.JSX.Element> {
           <RdProse>
             <p>
               The Smart Router always works with your own keys, at every volume. Nothing is resold and nothing is added per token;
-              plans count routed requests. Free includes {FREE_ROUTER}, and the <Link href="/pricing">paid plans</Link> add volume,
+              plans count routed requests, and the <Link href="/pricing">paid plans</Link> add volume,
               longer decision logs, API monitoring and team features.
             </p>
           </RdProse>
@@ -256,7 +256,7 @@ export default async function AiAggregatorPage(): Promise<React.JSX.Element> {
           lead="Add your provider keys, create a router key, change the base URL."
         >
           <RdRows rows={[
-            ['1. Add your provider keys', 'Create a free account and add a key for each provider you use. Each one widens the set of models the modes can rank.'],
+            ['1. Add your provider keys', 'Sign up and add a key for each provider you use. Each one widens the set of models the modes can rank.'],
             ['2. Create a router key', 'One aism_ key for every provider and every mode, used wherever your code expects an OpenAI key.'],
             ['3. Change the base URL', <>Point any OpenAI-compatible client at <code>{ROUTER_BASE_URL}</code>, and send a mode or a model id as the model.</>],
           ]} />

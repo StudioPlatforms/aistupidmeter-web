@@ -128,7 +128,7 @@ export default function MobileNav({ selectedView, onViewChange }: MobileNavProps
             ) : (
               <div className="sb-drawer-group">
                 {item('Sign in', '/auth/signin')}
-                {item('Create free account', '/auth/signup')}
+                {item('Create account', '/auth/signup')}
               </div>
             )}
 

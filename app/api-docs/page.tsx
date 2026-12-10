@@ -8,8 +8,7 @@ import { DATA_API_LIMITS } from '@/lib/entitlements';
 import '@/styles/data-api.css';
 
 /** How each Data API tier is obtained. The limits themselves come from the plan table. */
-const HOW_TO_GET: Record<'free' | 'pro' | 'developer' | 'teams' | 'enterprise', string> = {
-  free: 'Sign up and create a key',
+const HOW_TO_GET: Record<'pro' | 'developer' | 'teams' | 'enterprise', string> = {
   pro: 'Included with Pro',
   developer: 'Included with Developer',
   teams: 'Included with Teams',
@@ -17,7 +16,7 @@ const HOW_TO_GET: Record<'free' | 'pro' | 'developer' | 'teams' | 'enterprise', 
 };
 
 const TITLE = 'Public Data API: live AI benchmark data';
-const DESCRIPTION = 'A keyed REST API for AI benchmark data: rankings, degradation alerts, drift signatures and provider reliability as JSON. Free keys, no card needed.';
+const DESCRIPTION = 'A keyed REST API for AI benchmark data: rankings, degradation alerts, drift signatures and provider reliability as JSON. A Data API key comes with every plan.';
 
 export const metadata: Metadata = pageMeta({
   title: TITLE,
@@ -27,7 +26,7 @@ export const metadata: Metadata = pageMeta({
     'AI benchmark API',
     'LLM leaderboard API',
     'AI model performance API',
-    'free LLM data API',
+    'LLM benchmark data API',
     'AI degradation detection API',
     'model drift API',
     'GPT Claude Gemini benchmark data',
@@ -56,7 +55,7 @@ const ERRORS: [string, string, string][] = [
   ['400', 'invalid_sort', 'sortBy is not one of the accepted values (or not one history takes). The body lists them.'],
   ['401', 'api_key_required', 'No key was sent.'],
   ['401', 'invalid_api_key', 'The key is unknown or has been revoked.'],
-  ['403', 'latest_requires_plan', 'A free key asked for period=latest. Use 24h, 7d or 1m, or a paid plan.'],
+  ['402', 'plan_required', 'The key is on the retired free tier. The Data API requires a paid plan — start one to activate the key.'],
   ['404', 'model_not_found', 'No such model.'],
   ['429', 'quota_exceeded', 'Daily quota spent. Resets at 00:00 UTC.'],
   ['502', 'Bad Gateway', 'Our side failed to produce the data. Not caused by your request and not counted against your quota. Retry later; if it persists, contact us with the time and path.'],
@@ -112,11 +111,11 @@ export default function ApiDocsPage() {
       className="rd-api"
       kicker="Data API"
       title="Public Data API"
-      accent="Free, keyed, versioned"
+      accent="Keyed, versioned, read-only"
       lead="Live AI model benchmark data as JSON: rankings, the global intelligence index, degradation alerts, drift signatures and provider reliability."
       actions={(
         <>
-          <Link className="lp-btn lp-btn-primary lp-btn-lg" href="/account/data-keys" data-cta="api-docs-hero-key">Get a free API key <span className="lp-ar" aria-hidden="true">→</span></Link>
+          <Link className="lp-btn lp-btn-primary lp-btn-lg" href="/account/data-keys" data-cta="api-docs-hero-key">Get a Data API key <span className="lp-ar" aria-hidden="true">→</span></Link>
           <a className="lp-btn lp-btn-ghost lp-btn-lg" href="#endpoints" data-cta="api-docs-hero-endpoints">See the endpoints</a>
         </>
       )}
@@ -139,11 +138,11 @@ export default function ApiDocsPage() {
       toc={TOC}
       final={(
         <RdFinal
-          title="Create your free key"
-          lead="It costs nothing and takes about thirty seconds. Then add one header."
+          title="Create your Data API key"
+          lead="It comes with every plan and takes about thirty seconds. Then add one header."
           actions={(
             <>
-              <Link className="lp-btn lp-btn-primary lp-btn-lg" href="/account/data-keys" data-cta="api-docs-final-key">Create your free key <span className="lp-ar" aria-hidden="true">→</span></Link>
+              <Link className="lp-btn lp-btn-primary lp-btn-lg" href="/account/data-keys" data-cta="api-docs-final-key">Create your Data API key <span className="lp-ar" aria-hidden="true">→</span></Link>
               <Link className="lp-btn lp-btn-ghost lp-btn-lg" href="/methodology" data-cta="api-docs-final-methodology">How the scores are produced</Link>
             </>
           )}
@@ -159,7 +158,7 @@ export default function ApiDocsPage() {
             attribution and no way for us to tell one from the other.
           </p>
           <p>
-            A key fixes exactly that: it costs nothing, takes about thirty seconds, and turns an
+            A key fixes exactly that: it comes with every plan, takes about thirty seconds to create, and turns an
             anonymous user-agent string into something we can rate-limit, contact and — if it turns
             out to be a mirror rather than a client — revoke. If you were using the old open
             endpoints, create a key and add one header. Nothing else changes.
@@ -210,7 +209,7 @@ export default function ApiDocsPage() {
 
       <RdSection id="params" n={num('params')} title="Query parameters">
         <RdFacts rows={[
-          [<code key="p">period</code>, <>One of <code>latest</code>, <code>24h</code>, <code>7d</code>, <code>1m</code> (<code>30d</code> is accepted for <code>1m</code>). The latest run is part of the paid plans: a paid key defaults to <code>latest</code>, while a free key defaults to <code>24h</code> and gets a 403 with <code>latest_requires_plan</code> when it asks for <code>latest</code>. On a free key, <code>/models/:id</code> leaves out <code>latestScore</code>.</>],
+          [<code key="p">period</code>, <>One of <code>latest</code>, <code>24h</code>, <code>7d</code>, <code>1m</code> (<code>30d</code> is accepted for <code>1m</code>). Defaults to <code>latest</code> — the newest run as it lands, included on every plan.</>],
           [<code key="s">sortBy</code>, <>One of <code>combined</code>, <code>reasoning</code>, <code>speed</code>, <code>price</code>, <code>coding</code> (also called <code>7axis</code>), <code>tooling</code> (tool use). Defaults to <code>combined</code>. History takes <code>combined</code>, <code>coding</code>, <code>reasoning</code> or <code>tooling</code>.</>],
           [<code key="e">Invalid values</code>, <>An unknown <code>period</code> or <code>sortBy</code> returns <code>400</code> with <code>invalid_period</code> or <code>invalid_sort</code> and the accepted values. It is never swapped for a default.</>],
         ]} />
@@ -227,7 +226,7 @@ export default function ApiDocsPage() {
           <table className="rd-table da-tiers">
             <thead><tr><th>Tier</th><th className="num">Per day</th><th className="num">Per minute</th><th>How to get it</th></tr></thead>
             <tbody>
-              {(['free', 'pro', 'developer', 'teams', 'enterprise'] as const).map((tier) => (
+              {(['pro', 'developer', 'teams', 'enterprise'] as const).map((tier) => (
                 <tr key={tier}>
                   <th scope="row">{DATA_API_LIMITS[tier].label}</th>
                   <td className="num">{DATA_API_LIMITS[tier].daily.toLocaleString()}</td>
@@ -240,9 +239,9 @@ export default function ApiDocsPage() {
         </div>
         <RdProse>
           <p>
-            <b>Free is an evaluation tier.</b> Ten calls a day is enough to wire a client up and see
-            real data come back — it is not enough to poll on a schedule. Anything that refreshes by
-            itself needs Pro.
+            <b>A key comes with every plan.</b> Pro&apos;s {DATA_API_LIMITS.pro.daily.toLocaleString('en-US')} requests
+            a day cover a dashboard, a CI gate or a status bar many times over. Developer and Teams raise
+            the ceiling for products that serve the data to their own users.
           </p>
           <p>
             Every response carries <code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code> and{' '}
@@ -250,9 +249,8 @@ export default function ApiDocsPage() {
             <code>429</code> with a JSON body explaining which limit you hit.
           </p>
           <p>
-            Only answers count against the daily quota. A refusal or an error (an invalid parameter, a
-            paid-only view on a free key, an unknown model, or a 429 for being over quota) is not
-            counted.
+            Only answers count against the daily quota. A refusal or an error (an invalid parameter, an
+            unknown model, or a 429 for being over quota) is not counted.
           </p>
           <p>
             Coding scores change at most every four hours and reasoning and tool-use scores once a day,

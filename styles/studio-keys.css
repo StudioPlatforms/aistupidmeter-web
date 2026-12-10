@@ -113,6 +113,25 @@
 .st .sk-secret-field .st-secret { align-items: center; }
 .st .sk-secret-field .st-secret code { font-size: 13px; line-height: 1.6; white-space: normal; overflow-wrap: anywhere; word-break: break-all; }
 
+/* The created key gets a wider dialog on a desktop: the key and the sample request each on one line. */
+.st .st-modal:has(.sk-created) { max-width: 880px; }
+.st .sk-created { gap: 22px; }
+
+/* the three values a tool asks for: ruled rows, a copy button each */
+.st .sk-setup { display: grid; gap: 8px; }
+.st .sk-setup .st-hint { margin: 0; }
+.st .sk-setup-tip { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--lp-fg2); }
+.st .sk-setup-tip a { color: var(--lp-accent) !important; text-decoration: underline; text-underline-offset: 3px; }
+.st .sk-setup-rows { margin: 2px 0; border-top: 1px solid var(--lp-line); }
+.st .sk-setup-rows > div { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; column-gap: 16px; align-items: center; min-height: 47px; padding: 8px 0; border-bottom: 1px solid var(--lp-line); font-size: 14px; }
+.st .sk-setup-rows dt { color: var(--lp-fg2); font-weight: 500; }
+.st .sk-setup-rows dd { margin: 0; min-width: 0; color: var(--lp-fg2); line-height: 1.5; overflow-wrap: anywhere; }
+.st .sk-setup-rows dd code { font-size: 13px; font-weight: 600; color: var(--lp-fg); }
+@media (max-width: 560px) {
+  .st .sk-setup-rows > div { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
+  .st .sk-setup-rows dt { grid-column: 1 / -1; font-size: 12.5px; }
+}
+
 /* ── /router/providers ─────────────────────────────────────────────── */
 
 .st .sk-provs { --min: 300px; gap: 16px; }

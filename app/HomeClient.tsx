@@ -3468,7 +3468,7 @@ export default function Dashboard({ initialLayout = null, suggestedLayout = null
             </div>
             
             <div className="terminal-text--dim" style={{ fontSize: '0.75em', textAlign: 'center', marginTop: '16px', fontStyle: 'italic' }}>
-              Enterprise data licensing helps fund our free public platform and keeps us independent from AI vendors
+              Enterprise data licensing helps fund our public platform and keeps us independent from AI vendors
             </div>
           </div>
         </div>

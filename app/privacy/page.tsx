@@ -50,7 +50,7 @@ export const metadata: Metadata = pageMeta({
  * date moves with it, and lib/legal-dates.ts with it, in its own commit, before the web build). A production build
  * refuses the deploy-day placeholder, as for A1 and A2.
  */
-const UPDATED: string = '24 November 2026';
+const UPDATED: string = '10 December 2026';
 if (UPDATED === 'AW4_DEPLOY_DAY' && process.env.NODE_ENV === 'production') {
   throw new Error('app/privacy/page.tsx: set UPDATED to the day router A1d is deployed before building this branch');
 }
@@ -115,6 +115,7 @@ export default function PrivacyPage() {
         <RdFacts rows={[
           ['Account', 'Your email address, name, a password hash (bcrypt; we never store the password itself), whether your email is confirmed, your plan, and the settings you choose (watchlists, alerts, layout, routing preferences).'],
           ['Sign in with Google or GitHub', 'If you use it: the email address, name and profile picture that Google or GitHub share with us, and their account ID for you.'],
+          ['A sign-up you have not paid for', 'An account is opened by its first payment. If you start signing up and do not pay, we hold what the account would need: your email address, how you signed up, the plan you chose, and either a password hash or the name, profile picture and account ID that Google or GitHub shared. There is no account, and we send that address no email. If you open the payment page, Stripe is given the address to fill it in.'],
           ['Payments', <>Handled by <a key="s" href="https://stripe.com/privacy" {...ext}>Stripe</a>. We never see or store your card number. We keep your Stripe customer and subscription IDs, your plan and its dates, and records of purchases.</>],
           ['Smart Router and Data API', 'The router keys and Data API keys you create, the provider keys you add (encrypted), and a record of each request. See the next section.'],
           ['Workspaces', 'Members and roles, projects, budgets, invitations, single sign-on and SCIM settings, and an audit log of workspace actions (who did what, with the IP address and browser it came from).'],
@@ -136,7 +137,7 @@ export default function PrivacyPage() {
           ['Request records', 'For every request: time, router key, requested and selected model, provider, routing reason, token counts, latency, cost estimate, success or error, and any fallback, with labels of how it was routed: the strategy and benchmark it was ranked on and where that strategy came from, the rule that matched it, the kind of turn, the model-switching setting, whether a conversation stayed on its model (or which model it moved from), which model a new conversation’s pick replaced, and why, signals about the answer (that it was empty, that a tool call’s arguments were malformed, that a failed tool call was repeated, or that it was cut off at our default length; labels only, never the text), how fresh the scores were, and timings (routing, first byte, first text). These power your dashboard, budgets and analytics. Your plan sets how far back you can see them (3 days on Free and Pro, 30 on Developer, 90 on Teams, 365 on Enterprise).'],
           ['Model-pick memory', 'For each routing mode and tie-break, the model the router last chose for your account (or project) and when, so that a pick between statistically tied models does not change when our server restarts, and to record on a new conversation’s request which model its pick replaced. Kept 7 days after its last use.'],
           ['Routing comparisons', 'If you used routing in the last 7 days: after each benchmark run, for each routing mode you used, the model it picks for you under the current rules and under rules we are testing, so a change is checked against your own settings before it goes live. Stored: the mode and tie-break, the providers you hold keys for, the models picked and which models were tied for first, and a short note when no model could be picked. For routed requests, also what Match each request and each Model switching setting would have done with the request: the model it would have gone to, whether the conversation would have stayed or moved and why, the rule that matched it and the estimated cost of a move, with the mode it asked for, the kind of turn and your Model switching setting. Never a prompt. Kept 30 days.'],
-          ['Retry protection', <>If you send an <code key="i">Idempotency-Key</code>, the response is kept for 24 hours so that a retry gets the same answer instead of a second charge.</>],
+          ['Retry protection', <>If you send an <code key="i">Idempotency-Key</code>, the response is kept, encrypted, for 24 hours so that a retry gets the same answer instead of a second charge.</>],
           ['Tool calls', 'To continue a multi-step tool conversation on the same model, the model’s own turn data is kept, encrypted, for 24 hours.'],
           ['Provider keys', 'Stored encrypted with AES-256-GCM and decrypted only to make your requests. You can remove them at any time.'],
           ['The AI provider', 'Receives your request under your own key and processes it under its own terms and privacy policy, as if you had called it directly. You choose which providers we may route to.'],
@@ -192,6 +193,7 @@ export default function PrivacyPage() {
       <RdSection id="retention" n={n('retention')} title="How long we keep it">
         <RdFacts rows={[
           ['Account and settings', 'Until you delete your account (Settings, Delete account). Deleting it removes your data from both our databases; your forum posts stay, credited to “Deleted user”. It also ends any subscription the account still has and removes its saved payment method; we keep a note that the account was deleted (its number, no personal details), so that nothing can be charged to it afterwards.'],
+          ['A sign-up you have not paid for', '30 days after you last used it. A clean-up that runs every six hours deletes it.'],
           ['Request records', 'While your account exists. Deleted with your account.'],
           ['Logged prompts', 'Your retention setting, 90 days by default. Only if you turned logging on.'],
           ['Retry protection and tool-call turns', '24 hours.'],
@@ -231,8 +233,8 @@ export default function PrivacyPage() {
       <RdSection id="security" n={n('security')} title="Security">
         <RdProse>
           <p>
-            Traffic is encrypted with HTTPS. Passwords are hashed with bcrypt. Provider keys and logged prompts are encrypted with
-            AES-256-GCM. Access to the server is restricted, the firewall only opens the ports the service needs, and repeated failed
+            Traffic is encrypted with HTTPS. Passwords are hashed with bcrypt. Provider keys, logged prompts, tool-call turns and the
+            answers kept for retries are encrypted with AES-256-GCM. Access to the server is restricted, the firewall only opens the ports the service needs, and repeated failed
             logins are blocked. If a breach puts your data at risk, we will notify the Romanian supervisory authority within 72 hours
             and tell you without undue delay where the law requires it.
           </p>

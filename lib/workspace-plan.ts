@@ -86,3 +86,33 @@ export function workspaceFor(userId: number | string | null | undefined): { role
   roleCache.set(id, { ws, at: Date.now() });
   return ws;
 }
+
+/**
+ * Whether an invitation is waiting for this address: to a workspace, or to a provider account.
+ * It lets an account that would otherwise owe a subscription sign in to accept it (auth.ts). It
+ * lifts nothing else: until the invitation is accepted the account is still held at the Subscribe
+ * wall everywhere but the invitation page. Not cached — it is asked once, at a password sign-in.
+ */
+export function hasPendingInvite(email: string | null | undefined): boolean {
+  const e = (email || '').trim().toLowerCase();
+  if (!e) return false;
+  let db: ReturnType<typeof openIdentityDb> | null = null;
+  try {
+    db = openIdentityDb();
+    const ws = db.prepare(
+      'SELECT 1 FROM organization_members WHERE user_id IS NULL AND active = 1 AND lower(invite_email) = ? LIMIT 1',
+    ).get(e);
+    if (ws) return true;
+    try {
+      return !!db.prepare(
+        'SELECT 1 FROM marketplace_provider_members WHERE user_id IS NULL AND removed_at IS NULL AND lower(invited_email) = ? LIMIT 1',
+      ).get(e);
+    } catch {
+      return false;   // an identity file with no provider tables
+    }
+  } catch {
+    return false;
+  } finally {
+    db?.close();
+  }
+}

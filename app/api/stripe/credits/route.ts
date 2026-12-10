@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
+import { subscriptionRequired } from '@/lib/gate-api';
 import { findUserByEmail } from '@/lib/db-client';
 import { ROUTER_CREDITS } from '@/lib/entitlements';
 import { confirmCreditSession, parseTopupUsd, startCreditCheckout, MAX_TOPUP_USD } from '@/lib/router-credits';
@@ -14,6 +15,9 @@ export async function POST(request: NextRequest) {
   if (!session?.user?.email) {
     return NextResponse.json({ success: false, error: 'Sign in to buy credits.' }, { status: 401 });
   }
+  // Paid-only: credits top up a plan's routing allowance, so they are sold to accounts with a plan (lib/gate-api.ts).
+  const wall = subscriptionRequired(session);
+  if (wall) return wall;
   const body = await request.json().catch(() => ({}));
   const amountUsd = parseTopupUsd(body?.amountUsd);
   if (amountUsd === null) {

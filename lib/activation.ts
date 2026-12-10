@@ -7,6 +7,9 @@
 import { openIdentityDb } from '@/lib/identity-db';
 
 export type ActivationEvent =
+  // A regular sign-up begun (2026-12-09): no account exists until it pays, so user_id is null and
+  // the detail names the sign-up (lib/pending-signup.ts). Its checkout_started rows do the same.
+  | 'signup_started'
   | 'account_created'
   | 'watchlist_first_save'
   | 'watchlist_save'

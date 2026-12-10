@@ -15,12 +15,15 @@
 import { openIdentityDb } from '@/lib/identity-db';
 import { PLANS, ownPlanFor, planFor, isUnlimited, type Plan } from '@/lib/entitlements';
 import { withWorkspace } from '@/lib/workspace-plan';
+import { needsSubscription, isProviderSetup } from '@/lib/account-gate';
+import { membershipExempt } from '@/lib/account-access';
 import type { SubscriptionStatus } from '@/lib/db-client';
 import { stripeSnapshot, type StripeSnapshot, type StripeSubscriptionRecord } from '@/lib/admin-stripe';
 import { recentNotices } from '@/lib/billing-watch';
 import { noticesSince, refundsUnconfirmed } from '@/lib/billing-notices';
+import { unfinishedSignups } from '@/lib/pending-signup';
 import type {
-  AdminAccount, AdminOverview, AdminSubscription, AttentionItem, DataApiAccount, PlanRow, RouterUser,
+  AdminAccount, AdminOverview, AdminRouterUser, AdminSubscription, AttentionItem, DataApiAccount, PlanRow, RouterUser,
 } from '@/lib/admin-types';
 
 const API_URL = process.env.API_INTERNAL_URL || 'http://127.0.0.1:4000';
@@ -52,6 +55,8 @@ interface UserRow {
   last_payment_at: string | null;
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
+  /** 0 or null: from before 26 November 2026; 1: a regular sign-up; 2: a provider sign-up (lib/account-gate.ts). */
+  requires_subscription: number | null;
 }
 
 /** The API's per-user router and Data API counts (apps/api/src/routes/admin-stats.ts). */
@@ -62,7 +67,11 @@ interface RouterUsageResponse {
     userId: number; total: number; totalSuccess: number; monthSuccess: number; monthFailed: number;
     today: number; last7: number; last30: number; last30Success: number; tokens30: number; cost30: number;
     latency30: number | null; fallback30: number; noProviderKey: number; firstAt: string | null; lastAt: string | null;
+    /** As the account's own dashboard shows it, and the routed requests it counts; absent from an older API. */
+    saved?: number; savedRequests?: number;
   }>;
+  /** What `saved` compares with: 'top_model' is the top-scoring model each request could have used. Absent: an older figure, not shown. */
+  savingsBasis?: { kind?: string; since?: string };
   /** `label` (M8): a listed host's row, "<Host> · <model> (listed host)"; absent on every other row. */
   models30: Array<{ userId: number; provider: string | null; model: string | null; requests: number; label?: string }>;
   modes30: Array<{ userId: number; mode: string; requests: number }>;
@@ -113,9 +122,48 @@ const isInternal = (r: UserRow) => INTERNAL_ROLES.has(r.role ?? '') || r.id === 
 
 const USER_COLUMNS = `id, email, name, created_at, oauth_provider, email_verified, verification_required, role,
   subscription_status, subscription_tier, trial_ends_at, subscription_canceled_at,
-  subscription_ends_at, last_payment_at, stripe_customer_id, stripe_subscription_id`;
+  subscription_ends_at, last_payment_at, stripe_customer_id, stripe_subscription_id, requires_subscription`;
 
-function toAccount(r: UserRow, watchedModels: number): AdminAccount {
+type Wall = NonNullable<AdminAccount['wall']>;
+
+/**
+ * The accounts among `rows` that are held at the pay wall, by the site's own rule (lib/account-gate.ts
+ * and lib/account-access.ts): opened since 26 November 2026, on no paid plan of their own or of a
+ * workspace they edit, and not a workspace or provider member.
+ *
+ * An unpaid sign-up holds 'free' in subscription_tier, as every account that is not paying does, so
+ * without this the dashboard called it a Free account. It is not: it can use nothing until it pays.
+ */
+async function wallOf(rows: UserRow[]): Promise<Map<number, Wall>> {
+  const out = new Map<number, Wall>();
+  for (const r of rows) {
+    const flag = Number(r.requires_subscription);
+    if (flag !== 1 && flag !== 2) continue;                      // from before the change: never walled
+    if (!needsSubscription(withWorkspace(r.id, r))) continue;    // paying, or an editor of a paying workspace
+    if (await membershipExempt(r.id)) continue;                  // an invited workspace member or a provider member
+    out.set(r.id, isProviderSetup(r) ? 'provider' : 'plan');
+  }
+  return out;
+}
+
+/** The checkout each of these accounts started last (activation_events), for the ones that started one. */
+function checkoutsOf(db: ReturnType<typeof openIdentityDb>, ids: number[]): Map<number, NonNullable<AdminAccount['checkout']>> {
+  const out = new Map<number, NonNullable<AdminAccount['checkout']>>();
+  if (!ids.length) return out;
+  try {
+    const last = db.prepare(`SELECT plan, detail, created_at FROM activation_events WHERE user_id = ? AND event = 'checkout_started' ORDER BY id DESC LIMIT 1`);
+    for (const id of ids) {
+      const e = last.get(id) as { plan: string | null; detail: string | null; created_at: string } | undefined;
+      if (!e) continue;
+      let interval: string | null = null;
+      try { const d = JSON.parse(e.detail || '{}'); interval = typeof d.interval === 'string' ? d.interval : null; } catch { /* no detail */ }
+      out.set(id, { plan: PLAN_ORDER.includes(e.plan as Plan) ? (e.plan as Plan) : null, interval, at: toIso(e.created_at) ?? e.created_at });
+    }
+  } catch { /* an identity file without the events table: no checkout shown */ }
+  return out;
+}
+
+function toAccount(r: UserRow, watchedModels: number, wall: AdminAccount['wall'] = null, checkout: AdminAccount['checkout'] = null): AdminAccount {
   const plan = ownPlanFor(r);
   return {
     id: r.id,
@@ -136,6 +184,8 @@ function toAccount(r: UserRow, watchedModels: number): AdminAccount {
     role: r.role || 'user',
     internal: isInternal(r),
     watchedModels,
+    wall,
+    checkout: wall ? checkout : null,
   };
 }
 
@@ -192,7 +242,15 @@ export async function buildOverview({ freshStripe = false } = {}): Promise<Admin
       const m = r.oauth_provider || 'password';
       methods.set(m, (methods.get(m) ?? 0) + 1);
     }
-    const recent = [...customers].sort((a, b) => b.id - a.id).slice(0, 15).map(r => toAccount(r, watched.get(r.id) ?? 0));
+    // Sign-ups that have not paid: not accounts (from 9 December 2026 the first payment opens the
+    // account), so they are in none of the figures here. A failed read shows none, never an error.
+    let unfinished: AdminOverview['accounts']['unfinished'] = { week: 0, month: 0, reachedPayment: 0, recent: [] };
+    try { unfinished = unfinishedSignups(25); } catch (err) { console.error('[admin] unfinished sign-ups not read:', err instanceof Error ? err.message : err); }
+    // The pay wall: unpaid sign-ups from 26 November to 9 December 2026, and accounts whose plan ended. They are in no plan's row below.
+    const wall = await wallOf(customers);
+    const checkouts = checkoutsOf(db, [...wall.keys()]);
+    const recent = [...customers].sort((a, b) => b.id - a.id).slice(0, 15)
+      .map(r => toAccount(r, watched.get(r.id) ?? 0, wall.get(r.id) ?? null, checkouts.get(r.id) ?? null));
 
     // ── Plans (own subscription) ───────────────────────────────────────
     const planRows = new Map<Plan, PlanRow>(PLAN_ORDER.map(p => [p, {
@@ -203,6 +261,7 @@ export async function buildOverview({ freshStripe = false } = {}): Promise<Admin
       mrr: 0,
     }]));
     for (const r of customers) {
+      if (wall.has(r.id)) continue;   // on no plan: counted as accounts.atWall, not as Free
       const plan = ownPlanFor(r);
       const row = planRows.get(plan)!;
       row.accounts++;
@@ -452,6 +511,7 @@ export async function buildOverview({ freshStripe = false } = {}): Promise<Admin
     let routerTotals: AdminOverview['router']['totals'] = {
       today: 0, last7: 0, last30: 0, last30Success: 0, monthSuccess: 0, monthFailed: 0,
       active7: 0, active30: 0, activeMonth: 0, tokens30: 0, cost30: 0, latency30: null, fallback30: 0,
+      saved: null, savedSince: null,
     };
     let funnel: AdminOverview['router']['funnel'] = [];
     const daily = days.map(date => ({ date, ok: 0, failed: 0 }));
@@ -461,6 +521,8 @@ export async function buildOverview({ freshStripe = false } = {}): Promise<Admin
     let dataApi: AdminOverview['dataApi'] = { keys: 0, activeKeys: 0, accounts: 0, today: 0, totalRequests: 0, top: [] };
 
     if (usage) {
+      // The saved figure is shown only when it compares with the top-scoring model each request could have used.
+      const topModelBasis = usage.savingsBasis?.kind === 'top_model';
       const req = new Map(usage.users.map(u => [u.userId, u]));
       const keys = new Map(usage.keys.map(k => [k.userId, k]));
       const prov = new Map(usage.providerKeys.map(p => [p.userId, p]));
@@ -512,6 +574,9 @@ export async function buildOverview({ freshStripe = false } = {}): Promise<Admin
           tokens30: u?.tokens30 ?? 0,
           cost30: u?.cost30 ?? 0,
           latency30: u?.latency30 ?? null,
+          // No request at all: nothing saved. Without the rule's name the API's figure compares with something else: not shown.
+          saved: !u ? 0 : topModelBasis && typeof u.saved === 'number' ? u.saved : null,
+          savedRequests: !u ? 0 : topModelBasis && typeof u.savedRequests === 'number' ? u.savedRequests : null,
         });
       }
       routerUsers.sort((a, b) => b.used - a.used || (b.lastAt ?? '').localeCompare(a.lastAt ?? ''));
@@ -534,6 +599,8 @@ export async function buildOverview({ freshStripe = false } = {}): Promise<Admin
         cost30: sumBy(real, u => u.cost30),
         latency30: successes > 0 ? weighted / successes : null,
         fallback30: sumBy(realReq, u => u.fallback30),
+        saved: real.some(u => u.saved === null) ? null : sumBy(real, u => u.saved ?? 0),
+        savedSince: topModelBasis ? usage.savingsBasis?.since ?? null : null,
       };
 
       funnel = [
@@ -631,6 +698,8 @@ export async function buildOverview({ freshStripe = false } = {}): Promise<Admin
         methods: Array.from(methods.entries()).sort((a, b) => b[1] - a[1]).map(([method, count]) => ({ method, count })),
         signupsDaily: days.map(date => ({ date, count: signups.get(date) ?? 0 })),
         recent,
+        atWall: wall.size,
+        unfinished,
       },
       plans: PLAN_ORDER.map(p => planRows.get(p)!),
       billing: {
@@ -670,7 +739,7 @@ export async function buildOverview({ freshStripe = false } = {}): Promise<Admin
 }
 
 /** Accounts matching an email fragment or an id, newest first, for the lookup box. */
-export function searchAccounts(q: string, limit = 25): AdminAccount[] {
+export async function searchAccounts(q: string, limit = 25): Promise<AdminAccount[]> {
   const query = q.trim();
   if (!query) return [];
   const db = openIdentityDb();
@@ -689,7 +758,56 @@ export function searchAccounts(q: string, limit = 25): AdminAccount[] {
         watched.set(w.userId, w.n);
       }
     }
-    return rows.map(r => toAccount(r, watched.get(r.id) ?? 0));
+    const wall = await wallOf(rows);
+    const checkouts = checkoutsOf(db, [...wall.keys()]);
+    return rows.map(r => toAccount(r, watched.get(r.id) ?? 0, wall.get(r.id) ?? null, checkouts.get(r.id) ?? null));
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Who a Smart Router account is, for its admin page (/admin/router/<id>): the account as the accounts
+ * table shows it, the plan its allowance comes from (a workspace's included, as the API enforces it)
+ * with what is left this month, and its workspaces and projects. `used` is this month's successful
+ * requests, from the API; `projectIds` are the projects its requests named, so they get names too.
+ */
+export async function routerAccountIdentity(id: number, used: number, projectIds: number[] = []): Promise<Omit<AdminRouterUser, 'detail'>> {
+  const db = openIdentityDb();
+  try {
+    const r = db.prepare(`SELECT ${USER_COLUMNS} FROM router_users WHERE id = ?`).get(id) as UserRow | undefined;
+    const one = <T>(fallback: T, fn: () => T): T => { try { return fn(); } catch { return fallback; } };
+    const plan = r ? planFor(withWorkspace(id, r)) : 'free';
+    const limit = PLANS[plan].routerRequestsPerMonth;
+    const credits = one(0, () => Math.max(0, (db.prepare('SELECT requests_remaining AS n FROM router_credits WHERE user_id = ?').get(id) as { n: number } | undefined)?.n ?? 0));
+    let account: AdminAccount | null = null;
+    if (r) {
+      const watched = one(0, () => (db.prepare('SELECT COUNT(*) AS n FROM watchlists WHERE user_id = ?').get(id) as { n: number }).n);
+      const wall = await wallOf([r]);
+      const checkouts = checkoutsOf(db, wall.has(id) ? [id] : []);
+      account = toAccount(r, watched, wall.get(id) ?? null, checkouts.get(id) ?? null);
+    }
+    type WsRow = { orgId: number; name: string; role: string; plan: string | null; owner: number; active: number };
+    const workspaces: AdminRouterUser['workspaces'] = one([] as WsRow[], () => db.prepare(`
+      SELECT o.id AS orgId, o.name, 'owner' AS role, o.plan, 1 AS owner, 1 AS active FROM organizations o WHERE o.owner_user_id = @id
+      UNION ALL
+      SELECT o.id, o.name, m.role, o.plan, 0, m.active FROM organization_members m JOIN organizations o ON o.id = m.org_id
+       WHERE m.user_id = @id AND m.joined_at IS NOT NULL AND o.owner_user_id != @id
+    `).all({ id }) as WsRow[])
+      .map(w => ({ ...w, owner: !!w.owner, active: !!w.active }));
+    const ids = Array.from(new Set(projectIds.filter(n => Number.isInteger(n) && n > 0)));
+    const projects = one([] as AdminRouterUser['projects'], () => db.prepare(`
+      SELECT p.id AS projectId, p.org_id AS orgId, p.name, pm.role
+        FROM projects p LEFT JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = ?
+       WHERE pm.user_id IS NOT NULL${ids.length ? ` OR p.id IN (${ids.map(() => '?').join(',')})` : ''}
+       ORDER BY p.id
+    `).all(id, ...ids) as AdminRouterUser['projects']);
+    return {
+      account,
+      allowance: { plan, limit, used, credits, remaining: isUnlimited(limit) ? null : Math.max(0, limit - used) + credits },
+      workspaces,
+      projects,
+    };
   } finally {
     db.close();
   }

@@ -5,7 +5,7 @@ import { CtaRow, LeaderboardCta, RouterCta } from '@/components/seo/Cta';
 import JsonLd from '@/components/seo/JsonLd';
 import { Faq, type FaqItem } from '@/components/seo/pair/Faq';
 import {
-  CIRCUIT_COOLDOWN_S, CIRCUIT_FAILURES, FREE_ROUTER, MAX_FALLBACKS, ROUTER_APP_ID, cap, word,
+  CIRCUIT_COOLDOWN_S, CIRCUIT_FAILURES, MAX_FALLBACKS, ROUTER_APP_ID, cap, word,
 } from '@/components/seo/routers/routers-data';
 import {
   CIRCUIT_PROBE_SUCCESSES, FALLBACK_SAMPLE, FIRST_BYTE_DEADLINE_S, KEY_REST_BASE_S, KEY_REST_MAX_S, MAX_AUTO_FALLBACKS,
@@ -136,7 +136,7 @@ export default async function LlmFallbackRoutingPage(): Promise<React.JSX.Elemen
         final={(
           <RdFinal
             title="Keep answering when a provider does not"
-            lead={`Free includes ${FREE_ROUTER}.`}
+            lead="Your own provider keys, zero token markup, on every provider and every mode."
             actions={(
               <CtaRow>
                 <RouterCta cta="llm-fallback-routing-final-key" />

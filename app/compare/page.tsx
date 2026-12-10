@@ -90,7 +90,6 @@ const FAIRNESS = [
   'Independent verification by running the same suites with your own API keys',
 ];
 
-const freeRequests = PLANS.free.routerRequestsPerMonth.toLocaleString('en-US');
 
 /** The hub's questions; the same strings feed the visible rows and the FAQPage structured data. */
 const FAQ: FaqItem[] = [
@@ -116,7 +115,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: 'Can I route between models automatically?',
-    a: `Yes. The Smart Router is one OpenAI-compatible endpoint with 14 auto-* routing modes: quality modes send each request to the model placing highest on the relevant board, value modes pick within 5 points of the best and then the cheapest measured cost per run, and routing is drift-aware by default. Your own provider keys, zero markup on tokens, and Free includes ${freeRequests} routed requests a month. The modes are described in the [router documentation](/router/docs#strategies).`,
+    a: `Yes. The Smart Router is one OpenAI-compatible endpoint with 14 auto-* routing modes: quality modes send each request to the model placing highest on the relevant board, value modes pick within 5 points of the best and then the cheapest measured cost per run, and routing is drift-aware by default. Your own provider keys, zero markup on tokens. The modes are described in the [router documentation](/router/docs#strategies).`,
   },
 ];
 
@@ -366,7 +365,7 @@ export default async function ComparePage() {
 
         <RdFinal
           title="Stop choosing by hand"
-          lead="A free account shows all four boards over 24 hours, 7 days and 30 days; the Smart Router sends each request to the model the boards favour for it, with your own provider keys."
+          lead="Every board over 24 hours, 7 days and 30 days; the Smart Router sends each request to the model the boards favour for it, with your own provider keys."
           actions={(
             <CtaRow className="is-stack">
               <LeaderboardCta cta="compare-final-leaderboard" />

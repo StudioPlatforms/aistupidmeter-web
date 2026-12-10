@@ -43,6 +43,13 @@ export interface User {
   reset_token_expires: string | null;
   /** 1 for password sign-ups since 2026-10-04: they must confirm their email before signing in. */
   verification_required?: number | null;
+  /**
+   * 1 for regular accounts created since 2026-11-26: they must hold an active paid subscription
+   * before they can sign in / use the product (owner: no more free accounts). 0 (the column
+   * default) for every account that existed before — grandfathered — and for provider sign-ups,
+   * which stay free. See lib/account-gate.ts.
+   */
+  requires_subscription?: number | null;
   reset_requested_at: string | null;
   created_at: string;
   updated_at: string;
@@ -62,6 +69,22 @@ export function findUserByEmail(email: string): User | null {
   const db = getDb();
   try {
     const user = db.prepare('SELECT * FROM router_users WHERE email = ?').get(email) as User | undefined;
+    return user || null;
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * The account an address belongs to when it was typed, or came from Google or GitHub, with other
+ * capitals than it was stored with ("John@x.com" / "john@x.com"): the same mailbox, so the same
+ * account. Only a fallback for an exact match that found nothing; the oldest account wins if two
+ * ever differ by capitals alone.
+ */
+export function findUserByEmailAnyCase(email: string): User | null {
+  const db = getDb();
+  try {
+    const user = db.prepare('SELECT * FROM router_users WHERE email = ? COLLATE NOCASE ORDER BY id LIMIT 1').get(email) as User | undefined;
     return user || null;
   } finally {
     db.close();
@@ -102,22 +125,30 @@ export function findUserByOAuth(provider: string, oauthId: string): User | null 
 export function createUserWithPassword(
   email: string,
   passwordHash: string,
-  name?: string
+  name?: string,
+  /**
+   * The paid-only flag this account is created with (lib/account-gate.ts): 1 for a regular sign-up,
+   * which pays before it can sign in; 2 for a provider sign-up, which may sign in to set up its
+   * provider account; 0 for a team invitee. `true` means 1. The column defaults to 0, so an older
+   * codebase path that omits it still creates a grandfathered (free) account.
+   */
+  requiresSubscription: boolean | 0 | 1 | 2 = false,
 ): User {
   const db = getDb();
   try {
     const result = db.prepare(`
       INSERT INTO router_users (
-        email, 
-        password_hash, 
+        email,
+        password_hash,
         name,
         email_verified,
         verification_required,
+        requires_subscription,
         subscription_status,
         created_at,
         updated_at
-      ) VALUES (?, ?, ?, 0, 1, 'free', datetime('now'), datetime('now'))
-    `).run(email, passwordHash, name || null);
+      ) VALUES (?, ?, ?, 0, 1, ?, 'free', datetime('now'), datetime('now'))
+    `).run(email, passwordHash, name || null, Number(requiresSubscription));
 
     const user = db.prepare('SELECT * FROM router_users WHERE id = ?').get(result.lastInsertRowid) as User;
     return user;
@@ -134,7 +165,15 @@ export function createUserWithOAuth(
   provider: string,
   oauthId: string,
   name?: string,
-  avatarUrl?: string
+  avatarUrl?: string,
+  /**
+   * The paid-only flag this account is created with (lib/account-gate.ts): 1 for a regular
+   * sign-up, 2 for a provider sign-up; `true` means 1. A Google/GitHub sign-up cannot be
+   * intercepted before its session is created, so the app-layer gate walls it until it pays; a
+   * member of a provider account is exempt there, so provider sign-ups still work. Defaults to
+   * false (0) so any older call path creates a grandfathered account.
+   */
+  requiresSubscription: boolean | 0 | 1 | 2 = false,
 ): User {
   const db = getDb();
   try {
@@ -146,11 +185,12 @@ export function createUserWithOAuth(
         name,
         avatar_url,
         email_verified,
+        requires_subscription,
         subscription_status,
         created_at,
         updated_at
-      ) VALUES (?, ?, ?, ?, ?, 1, 'free', datetime('now'), datetime('now'))
-    `).run(email, provider, oauthId, name || null, avatarUrl || null);
+      ) VALUES (?, ?, ?, ?, ?, 1, ?, 'free', datetime('now'), datetime('now'))
+    `).run(email, provider, oauthId, name || null, avatarUrl || null, Number(requiresSubscription));
 
     const user = db.prepare('SELECT * FROM router_users WHERE id = ?').get(result.lastInsertRowid) as User;
     return user;
@@ -250,6 +290,33 @@ export function verifyUserEmail(userId: number): void {
   const db = getDb();
   try {
     db.prepare('UPDATE router_users SET email_verified = 1, updated_at = datetime(\'now\') WHERE id = ?').run(userId);
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Take away a password that was typed for this address before the address was ever confirmed, when
+ * Google or GitHub then vouches for the address: nothing shows that the person who chose that
+ * password is the one who owns the mailbox (anyone can type an address into a sign-up form, and since
+ * 2026-12-09 pay for it). Only for an account that could not sign in with the password yet
+ * (verification_required and not verified), so nobody loses a password they were using. The account
+ * signs in with the provider from now on; "Forgot password" sets a new one. The provider identity
+ * is noted when the account had none, so sign-in can say which button to use.
+ */
+export function dropUnprovenPassword(userId: number, provider: string, oauthId: string): boolean {
+  const db = getDb();
+  try {
+    const dropped = db.prepare(`
+      UPDATE router_users SET password_hash = NULL, updated_at = datetime('now')
+       WHERE id = ? AND password_hash IS NOT NULL AND verification_required = 1 AND email_verified = 0
+    `).run(userId).changes > 0;
+    if (dropped) {
+      try {
+        db.prepare(`UPDATE router_users SET oauth_provider = ?, oauth_id = ? WHERE id = ? AND oauth_provider IS NULL AND oauth_id IS NULL`).run(provider, oauthId, userId);
+      } catch { /* that provider identity is on another account already: the address match is enough to sign in */ }
+    }
+    return dropped;
   } finally {
     db.close();
   }

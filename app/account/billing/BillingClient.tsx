@@ -15,7 +15,7 @@ import { monthlyLong } from '@/lib/pricing-display';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { PLANS, SELLABLE_PLANS, ROUTER_CREDITS, isPlan, isUnlimited, type Plan } from '@/lib/entitlements';
-import { PITCH } from '@/lib/plan-highlights';
+import { PITCH, planPrice, type BillingInterval } from '@/lib/plan-highlights';
 import type { SellablePlan } from '@/lib/stripe-plans';
 import { PageHead, Pane, Loader, Meter as MeterBar, Modal } from '@/components/studio';
 import { lpBody, lpDisplay } from '@/lib/fonts';
@@ -135,6 +135,15 @@ const SELLS_ENTERPRISE = SELLABLE_PLANS.includes('enterprise');
 
 export default function BillingClient({ buyable = [] }: { buyable?: string[] }) {
   const { data: session, status } = useSession();
+  // Whether this account has a free plan to go back to (auth.ts): an account opened since
+  // 2026-11-26 has none, so a cancellation is worded as access ending, not as a move to Free.
+  const keepsFree = (session?.user as any)?.keepsFree !== false;
+  // A walled account (a new sign-up with no plan, or one whose plan has ended) has no plan at all,
+  // Free included: this page then shows the plans to choose from, not the Free plan's allowances.
+  const walled = !!(session?.user as any)?.gated;
+  // The billing period the plan cards quote and a switch buys: monthly first, as on the pricing page.
+  // A switch says the period it buys before it is confirmed ("Switch to Pro (annual)?").
+  const [billing, setBilling] = useState<BillingInterval>('monthly');
   const [usage, setUsage] = useState<Usage | null>(null);
   const [credits, setCredits] = useState<Credits | null>(null);
   const [topup, setTopup] = useState<string>('25');
@@ -169,7 +178,7 @@ export default function BillingClient({ buyable = [] }: { buyable?: string[] }) 
     setMsg(null);
     setPayUrl(null);
     try {
-      const res = await fetch(`/api/stripe/change-plan?plan=${target}&interval=annual`, { cache: 'no-store' });
+      const res = await fetch(`/api/stripe/change-plan?plan=${target}&interval=${billing}`, { cache: 'no-store' });
       const payload = await res.json().catch(() => null);
       if (res.status === 409 && payload?.checkoutUrl) {
         window.location.href = payload.checkoutUrl;
@@ -401,12 +410,14 @@ export default function BillingClient({ buyable = [] }: { buyable?: string[] }) 
           <div className="sc-plan-body">
             <div className="sc-plan-main">
               <p className="st-label">Current plan</p>
-              <h2 className="sc-plan-name" id="sc-plan-name">{planLabel}</h2>
+              <h2 className="sc-plan-name" id="sc-plan-name">{walled ? 'No plan yet' : planLabel}</h2>
               <div className="st-actions">
-                {plan === 'free'
+                {walled
+                  ? <Link href="/subscribe" className="st-btn is-primary">Choose a plan <span className="st-ar" aria-hidden="true">→</span></Link>
+                  : plan === 'free'
                   ? <Link href="/pricing" className="st-btn is-primary">See plans <span className="st-ar" aria-hidden="true">→</span></Link>
                   : <a href={cancellable ? '/api/stripe/portal?without=cancel' : '/api/stripe/portal'} className="st-btn is-primary">Manage billing</a>}
-                <a href="#change-plan" className="st-btn">Change plan</a>
+                {!walled && <a href="#change-plan" className="st-btn">Change plan</a>}
                 {/* Straight to Stripe's cancel page for this subscription (app/api/stripe/cancel). */}
                 {cancellable && <a href="/api/stripe/cancel" className="st-btn">Cancel subscription</a>}
               </div>
@@ -428,12 +439,12 @@ export default function BillingClient({ buyable = [] }: { buyable?: string[] }) 
               )}
             </div>
 
-            <dl className="st-kv sc-plan-kv">
+            {!walled && <dl className="st-kv sc-plan-kv">
               <div><dt>Price</dt><dd><b>{price}</b></dd></div>
               <div><dt>History</dt><dd>{usage?.retention.historyDays === null ? 'everything we hold' : `${usage?.retention.historyDays} days`}</dd></div>
               <div><dt>Decision logs</dt><dd>{usage?.retention.decisionLogDays} days</dd></div>
               <div><dt>Seats</dt><dd>{isUnlimited(usage?.seats ?? 1) ? '∞' : usage?.seats}</dd></div>
-            </dl>
+            </dl>}
 
             {isLegacy && (
               <div className="st-note sc-plan-legacy">
@@ -458,8 +469,9 @@ export default function BillingClient({ buyable = [] }: { buyable?: string[] }) 
               : (
                 <p className="st-text">
                   You can cancel {refund.planLabel} and get a full refund of <b>{moneyOf(refund.amountCents, refund.currency)}</b> until{' '}
-                  <b>{localDeadline(refund.until)}</b>. The plan ends straight away and you move to the free plan; your account,
-                  watchlist and settings stay.
+                  <b>{localDeadline(refund.until)}</b>. {keepsFree
+                    ? 'The plan ends straight away and you move to the free plan; your account, watchlist and settings stay.'
+                    : 'The plan ends straight away. Your account, watchlist and settings are kept, and are unlocked again when you subscribe.'}
                 </p>
               ))}
             {refundNote && (
@@ -493,30 +505,47 @@ export default function BillingClient({ buyable = [] }: { buyable?: string[] }) 
           </Modal>
         )}
 
-        {/* Allowances */}
-        <Pane
+        {/* Allowances: an account with no plan has none to show */}
+        {!walled && <Pane
           title="Your allowances"
           sub="What you are using against what your plan includes. Provider inference is billed by your own providers and never appears here."
           ruled
           delay={0.06}
         >
           <div className="sc-meters">
-            {(usage?.meters ?? []).map(m => (
-              <div key={m.key} className="sc-meter">
-                <div className="sc-meter-l">{m.label} <span className="st-faint">· {m.period}</span></div>
-                <div className="sc-meter-v">
-                  <b>{m.used.toLocaleString()}</b> / {isUnlimited(m.limit) ? '∞' : m.limit.toLocaleString()}
+            {(usage?.meters ?? []).map(m => {
+              // The free Data API tier is retired: an account with no plan has no calls to meter.
+              const needsPlan = m.key === 'dataApi' && plan === 'free';
+              return (
+                <div key={m.key} className="sc-meter">
+                  <div className="sc-meter-l">{m.label} <span className="st-faint">· {m.period}</span></div>
+                  <div className="sc-meter-v">
+                    {needsPlan
+                      ? <b>—</b>
+                      : <><b>{m.used.toLocaleString()}</b> / {isUnlimited(m.limit) ? '∞' : m.limit.toLocaleString()}</>}
+                  </div>
+                  {needsPlan
+                    ? <div className="sc-meter-free">Included with every plan</div>
+                    : isUnlimited(m.limit)
+                      ? <div className="sc-meter-free">No limit on your plan</div>
+                      : <MeterBar used={m.used} limit={m.limit} />}
                 </div>
-                {isUnlimited(m.limit)
-                  ? <div className="sc-meter-free">No limit on your plan</div>
-                  : <MeterBar used={m.used} limit={m.limit} />}
-              </div>
-            ))}
+              );
+            })}
           </div>
-        </Pane>
+        </Pane>}
 
-        {/* Smart Router credits: what happens when the monthly allowance runs out */}
-        <Pane title="Smart Router credits" sub="What happens when your monthly routing allowance runs out." ruled>
+        {/* Smart Router credits: what happens when the monthly allowance runs out. An account with
+            no plan cannot buy any; credits it already holds stay usable, so it is shown those. */}
+        {walled && (credits?.balance ?? 0) > 0 && (
+          <Pane title="Smart Router credits" sub="Credits you have bought stay yours." ruled>
+            <p className="st-text">
+              You hold <b>{credits!.balance.toLocaleString()} prepaid requests</b>. They do not expire and your router keys
+              keep drawing on them, one per successful request. Choose a plan to open the router dashboard again.
+            </p>
+          </Pane>
+        )}
+        {!walled && <Pane title="Smart Router credits" sub="What happens when your monthly routing allowance runs out." ruled>
           <div className="sc-credits">
             <div>
               <p className="st-text">
@@ -566,19 +595,24 @@ export default function BillingClient({ buyable = [] }: { buyable?: string[] }) 
               {topupNote && <p className="sc-topup-note" role="status">{topupNote}</p>}
             </div>
           </div>
-        </Pane>
+        </Pane>}
 
         {/* Change plan: the landing's pricing cards */}
         <section className="sc-sec sc-anchor st-up" id="change-plan" aria-labelledby="sc-change-t">
           <div className="sc-sec-head">
             <div>
               <p className="st-kicker">Plans</p>
-              <h2 className="sc-sec-t" id="sc-change-t">Change plan</h2>
+              <h2 className="sc-sec-t" id="sc-change-t">{walled ? 'Choose a plan' : 'Change plan'}</h2>
               <p className="sc-sec-sub">
                 {isLegacy
                   ? `Moving to a current plan ends your held ${monthlyLong('legacy_pro')} price. Compare carefully before switching — your plan already includes routing and Data API access.`
                   : 'You pay when you subscribe, and a first subscription can be refunded in full within 7 days. You can cancel any time to stop the next renewal.'}
               </p>
+            </div>
+            {/* The same switch as the pricing page: the cards quote, and a switch buys, the period chosen here. */}
+            <div className="lp-bill" role="group" aria-label="Billing period">
+              <button type="button" aria-pressed={billing === 'annual'} onClick={() => setBilling('annual')}>Annual <em>2 months free</em></button>
+              <button type="button" aria-pressed={billing === 'monthly'} onClick={() => setBilling('monthly')}>Monthly</button>
             </div>
           </div>
           {msg && (
@@ -628,14 +662,30 @@ export default function BillingClient({ buyable = [] }: { buyable?: string[] }) 
               </Modal>
             );
           })()}
-          <div className="lp-plans sc-plans">
-            {CARD_PLANS.map(p => {
+          {/* Free is listed only for an account that is on it (accounts from before 2026-11-26): it is
+              not a plan anyone can move to, so a paying customer sees the three paid plans. */}
+          <div className={`lp-plans sc-plans${plan === 'free' && !walled ? ' is-4' : ''}`}>
+            {CARD_PLANS.filter(p => p !== 'free' || (plan === 'free' && !walled)).map(p => {
               const pe = PLANS[p];
-              const current = p === plan || (isLegacy && p === 'pro');
+              const current = !walled && (p === plan || (isLegacy && p === 'pro'));
+              // As the pricing page (lib/plan-highlights planPrice): the price per month leads, then how
+              // it is billed and what an annual plan saves; Teams also says what an editor costs.
+              const pr = planPrice(p, billing);
+              const yearly = planPrice(p, 'annual');
               return (
                 <div key={p} className={`lp-plan${current ? ' is-pop' : ''}`}>
                   <p className="lp-plan-n">{pe.label}</p>
-                  <p className="lp-plan-p">{cardPrice(pe.priceMonthly)}</p>
+                  <p className="lp-plan-p">{pr ? <>{pr.amount}<small>/mo</small></> : cardPrice(pe.priceMonthly)}</p>
+                  <p className="lp-plan-sub">
+                    {pr && (
+                      <>
+                        {pr.perSeat && <>{pr.perSeat} per editor · </>}
+                        {billing === 'annual'
+                          ? <>{pr.billed}{pr.gain && <> · <em>{pr.gain}</em></>}</>
+                          : <>billed monthly{yearly?.gain && <> · <em>{yearly.gain}</em> on annual</>}</>}
+                      </>
+                    )}
+                  </p>
                   <p className="lp-plan-pitch">{PITCH[p]}</p>
                   {planAction(p, current)}
                 </div>

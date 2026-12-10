@@ -70,7 +70,7 @@ export default function ConsentDialog({ isOpen, onDecide }: ConsentDialogProps) 
           </ul>
 
           <p className="sb-fine">
-            Decline and none of it is stored. The benchmark data is free either way, and you
+            Decline and none of it is stored. The site works the same either way, and you
             can change your mind from Cookie settings in the footer at any time.{' '}
             <a href="/privacy#cookies">Privacy policy</a>
           </p>

@@ -53,7 +53,7 @@ export const COMBINED_RULE = 'There is no curve, gate or penalty on top. A suite
 function routerAnswer(key: SuiteKey, plan: PlanFacts): string {
   const best = BEST[BENCH[key].best];
   const alias = key === 'tooling' && best.routerAlt ? ` ${best.routerAlt.model} is ${best.routerAlt.desc}.` : '';
-  return `Yes. Set model to ${best.routerModel} on the Smart Router’s OpenAI-compatible endpoint and each request goes to ${best.routerDesc}.${alias} Routing is drift-aware by default, uses your own provider keys and adds zero markup on tokens; Free includes ${plan.routerRequests} routed requests a month.`;
+  return `Yes. Set model to ${best.routerModel} on the Smart Router’s OpenAI-compatible endpoint and each request goes to ${best.routerDesc}.${alias} Routing is drift-aware by default, uses your own provider keys and adds zero markup on tokens.`;
 }
 
 const boardOf = (key: SuiteKey): string => BOARD_TITLE[BENCH[key].board];
@@ -64,7 +64,7 @@ function boardViews(key: SuiteKey, plan: PlanFacts): string {
   const s = BENCH[key];
   const best = BEST[s.best];
   const longer = plan.historyDays === null ? 'the longer views' : `the 7-day and ${plan.historyDays}-day views`;
-  return `The ${boardOf(key)} board is the 24-hour view: the average of each model’s scores over the last day, so one odd attempt cannot move a place. Its first ${word(LEADERBOARD_TOP_N)} places are on the [leaderboard](/leaderboard#${s.board}) and its best-placed models on [${best.titleBase.charAt(0).toLowerCase()}${best.titleBase.slice(1)}](${best.path}); every model, and ${longer}, are on the full leaderboard with a free account.`;
+  return `The ${boardOf(key)} board is the 24-hour view: the average of each model’s scores over the last day, so one odd attempt cannot move a place. Its first ${word(LEADERBOARD_TOP_N)} places are on the [leaderboard](/leaderboard#${s.board}) and its best-placed models on [${best.titleBase.charAt(0).toLowerCase()}${best.titleBase.slice(1)}](${best.path}); every model, and ${longer}, are on the full leaderboard.`;
 }
 
 /** The FAQ's shorter version of the same. */

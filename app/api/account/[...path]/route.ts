@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
+import { subscriptionRequired, walledAccountMay } from '@/lib/gate-api';
 import { clientIp } from '@/lib/ip-rate-limit';
 import { forgetProviderFor } from '@/lib/provider-membership';
 
@@ -82,6 +83,12 @@ async function proxyRequest(request: NextRequest, path: string[], method: string
       { success: false, error: 'Unauthorized', message: 'Sign in to manage your watchlist' },
       { status: 401 }
     );
+  }
+  // Paid-only: a walled account may read, and may write only what takes it past the wall or tidies
+  // up after itself (lib/gate-api.ts). The watchlist, the workspace and the rest need a plan.
+  if (!walledAccountMay(path, method)) {
+    const wall = subscriptionRequired(session);
+    if (wall) return wall;
   }
   const mailForm = providerMailForm(path, method);
   if (mailForm) {

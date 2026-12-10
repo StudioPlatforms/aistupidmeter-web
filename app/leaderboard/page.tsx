@@ -103,7 +103,7 @@ export default async function LeaderboardPage() {
   const coding = boards ? boardVerdict(boards, 'coding') : null;
   const rankedCombined = boards?.boards.combined.ranked.length ?? 0;
   const fallback = 'Every model on the board is re-tested on the same tasks and ranked with statistical ties; the current places are on the full leaderboard.';
-  const FREE_TIER = `Free account: every ranking over 24 hours, 7 days and ${FREE.historyDays} days, a ${FREE.watchedModels}-model watchlist with email alerts, ${FREE.routerRequestsPerMonth.toLocaleString('en-US')} routed requests a month and a Data API key. No card.`;
+  const FREE_TIER = `From $${PLANS.pro.priceMonthly}/mo: every category ranking with the newest run as it lands, a ${PLANS.pro.watchedModels}-model watchlist with email alerts, ${PLANS.pro.routerRequestsPerMonth.toLocaleString('en-US')} routed requests a month and a Data API key.`;
 
   const faq: FaqItem[] = [
     {
@@ -124,7 +124,7 @@ export default async function LeaderboardPage() {
     },
     {
       q: 'Where are the 7-day and 30-day rankings?',
-      a: `On the full leaderboard, with a free account: every model on every board over 24 hours, 7 days and ${FREE.historyDays} days, and a ${FREE.watchedModels}-model watchlist with email alerts. No card. Pro and up adds the newest run as it lands.`,
+      a: `On the full leaderboard: every model on every board over 24 hours, 7 days and 30 days, with a ${PLANS.pro.watchedModels}-model watchlist and email alerts. Plans from $${PLANS.pro.priceMonthly}/mo; Pro and up adds the newest run as it lands.`,
     },
     {
       q: 'Which AI model is best for coding?',

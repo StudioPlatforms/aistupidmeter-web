@@ -77,6 +77,14 @@ export default function OverviewTab({ data, visitors, go }: {
                     <td className="is-num">{p.mrr ? money(p.mrr) : '—'}</td>
                   </tr>
                 ))}
+                {/* Signed up since 26 November 2026 and not paid: held at the pay wall, on no plan. */}
+                <tr title="Signed up since 26 November 2026 and has not paid. These accounts are on no plan and can use nothing until they subscribe.">
+                  <td>No plan yet <span className="st-faint">(at the pay wall)</span></td>
+                  <td className="is-num">{num(data.accounts.atWall ?? 0)}</td>
+                  <td className="is-num">—</td>
+                  <td className="is-num ad-hide-sm">—</td>
+                  <td className="is-num">—</td>
+                </tr>
               </tbody>
             </table>
           </div>

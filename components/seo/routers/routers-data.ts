@@ -42,19 +42,14 @@ export const CADENCE = 'coding every four hours, reasoning and tool use daily, w
 export const OPENNESS = 'The methodology is public: every weight, statistical test and drift constant. The test tasks are private, so no lab can train on them.';
 
 const n = (x: number) => x.toLocaleString('en-US');
-const FREE = PLANS.free;
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 /** "nine" for 9; digits past twelve. */
 export const word = (x: number): string => WORDS[x] ?? n(x);
 export const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** The free-tier sentence, every number from the plan table. */
-export const FREE_ROUTER = `${n(FREE.routerRequestsPerMonth)} routed requests a month on every provider and every mode, with your own provider keys and no card`;
 /** "Pro $12/mo for 10,000 requests a month; Developer $25/mo for 100,000." */
 export const PAID_ROUTER = `${planName('pro')} ${monthly('pro')} for ${n(PLANS.pro.routerRequestsPerMonth)} routed requests a month; ${planName('developer')} ${monthly('developer')} for ${n(PLANS.developer.routerRequestsPerMonth)}`;
 export const CREDITS = `top-up credits at $1 per ${n(ROUTER_CREDITS.requestsPerUsd)} requests, minimum $${ROUTER_CREDITS.minimumUsd}, that do not expire`;
-/** The Free plan's routed requests, for the CTA captions. */
-export const FREE_REQUESTS = n(FREE.routerRequestsPerMonth);
 
 /**
  * The modes the live table on /ai-router shows, each with the key GET /dashboard/landing answers
@@ -138,7 +133,7 @@ export function aslEntry(providerCount: number, modelCount: number): RouterEntry
     what: `An AI router with an OpenAI-compatible endpoint and a native Anthropic Messages endpoint, in front of ${reach}, all tested on the same tasks on the same schedule, and of your own OpenAI-compatible servers.`,
     picks: `Request by request: with auto-task, or Match each request on, each request is read on its own (its tools, its latest message, the length of the conversation) and ranked on the benchmark for that kind of work, with no extra model call. Its ${MODE_COUNT} auto-* modes rank on the public benchmark boards for coding, reasoning, tool use or all three, re-tested ${CADENCE}, or on response time, price or a split you set. Within a conversation, Model switching keeps the model that answered, or moves at a new message when another is clearly ahead and the re-send stays within your limit. Statistical ties go to your tie-break, cost per task by default. The value modes pick within ${VALUE_FLOOR_POINTS} points of the best, then the lowest cost of a scored run. A model whose drift detector has fired, or that has an open canary incident, moves behind the healthy ones, and every response names the model and why it won.`,
     hosting: 'Hosted. Requests go to each provider with your own key, or to OpenAI-compatible servers you run yourself; nothing is resold.',
-    pricing: `No markup on tokens: providers bill you directly at their own list price. Free: ${FREE_ROUTER}. ${PAID_ROUTER}. Past an allowance, ${CREDITS}.`,
+    pricing: `No markup on tokens: providers bill you directly at their own list price. ${PAID_ROUTER}. Past an allowance, ${CREDITS}.`,
     keys: `Always your own provider keys, stored encrypted with ${KEY_CIPHER}, at every volume.`,
     sources: [
       { label: 'Smart Router', url: `${SITE}/router` },

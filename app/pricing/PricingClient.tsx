@@ -10,14 +10,12 @@
  * the dashboard actually locked; rendering from the plan table makes that class
  * of drift impossible. If a limit looks wrong, fix the table, not this file.
  *
- * ANNUAL IS THE DEFAULT
- * ---------------------
- * Annual is ten months' money for twelve months' service, so it is both the
- * better deal for the customer and the better outcome for us — it collects a
- * year up front and takes a subscriber out of the monthly churn cycle that cost
- * this business more than half its payers. Showing it first is not a trick; the
- * monthly price stays one click away and every card states plainly what is
- * billed, how often, and what the monthly equivalent works out to.
+ * MONTHLY IS THE DEFAULT (owner, 2026-12-09)
+ * ------------------------------------------
+ * The plans open on monthly prices, as the sign-up page and /subscribe do, so
+ * the price a visitor reads is the one charged at checkout. Annual (two months
+ * free) is one click away on the same switch, and every card says what is
+ * billed and how often. Until 2026-12-09 annual was the default.
  *
  * WHAT IS DELIBERATELY NOT SOLD HERE
  * ----------------------------------
@@ -53,6 +51,9 @@ const OWN_ENDPOINTS: Record<Plan, string> = {
 
 type Row = { label: string; get: (p: Plan) => string; note?: string };
 
+/** The plans shown in the comparison table: paid only — new accounts are paid-only (owner, 2026-11-26). */
+const COMPARE_PLANS: Plan[] = SELLABLE_PLANS.filter(p => p !== 'free');
+
 /** The comparison table, in three groups. Every value is read from the plan table. */
 const GROUPS: Array<{ title: string; rows: Row[] }> = [
   { title: 'Monitoring', rows: [
@@ -80,7 +81,7 @@ const GROUPS: Array<{ title: string; rows: Row[] }> = [
       note: 'Per-key request logs, cost dashboard, prompt auditing with secret scrubbing, and budget limits per key' },
     { label: 'Decision-log history',  get: p => `${PLANS[p].routerDiagnosticDays} days`, note: 'How far back you can see why each request went to the model it did' },
     { label: 'Data API',              get: p => { const t = DATA_API_LIMITS[PLANS[p].dataApiTier]; return `${fmt(t.daily)}/day · ${fmt(t.perMinute)}/min`; },
-      note: 'Keyed JSON access to scores, history and drift. The free tier is for building against, not for running on' },
+      note: 'Keyed JSON access to scores, history and drift' },
     { label: 'Webhooks',              get: p => PLANS[p].webhooks ? 'Yes' : '—', note: 'Signed callbacks when a watched model regresses, or a project reaches a budget threshold or someone their cap' },
   ] },
   { title: 'Team', rows: [
@@ -100,8 +101,8 @@ const QA: Array<{ q: string; a: React.ReactNode }> = [
     a: <>Each coding task runs seven times and the median is scored, because one sample cannot tell a model getting worse from a model having a bad afternoon. That repetition is most of what the benchmark costs to run, and it is why an alert is worth believing.</> },
   { q: 'Gaps are shown, not filled',
     a: <>If a provider declines a task or a session does not finish, that task drops out rather than being scored zero. The row says how much of the set it covers, and a score measured over fewer tasks is never called tied with one measured over all of them.</> },
-  { q: 'Free is a real tier',
-    a: <>Every category ranking over the last 24 hours, 7 days and 30 days costs nothing with a free account, and model pages and the full methodology need no account at all. A benchmark nobody can check is not worth reading, so the evidence is not the paid part. The newest run as it lands, depth and workflow are.</> },
+  { q: 'The method is open',
+    a: <>Model pages and the full methodology need no account at all, and how every score is produced is published. A benchmark nobody can check is not worth reading, so the method is not the paid part. A plan gives you the live leaderboard, the newest run as it lands, the analysis around it, depth and workflow.</> },
   { q: 'What happens at a limit',
     a: <>Nothing breaks silently, and nothing is ever billed after the fact. When a month&rsquo;s Smart Router allowance is used up, routing pauses with a clear message: top up with prepaid credits — from ${ROUTER_CREDITS.minimumUsd}, {ROUTER_CREDITS.requestsPerUsd.toLocaleString('en-US')} requests per $1, and they never expire — or move up a plan: on Developer and Teams a request costs less than a credit. Data API calls beyond the daily ceiling are refused with a clear error rather than throttled into a timeout.</> },
   { q: 'Why annual is cheaper',
@@ -130,15 +131,16 @@ const up = (d?: string, cls = ''): { className: string; style?: CSSProperties } 
 const intro = (d: string): CSSProperties => ({ '--d': d } as CSSProperties);
 
 export default function PricingClient({ buyable = [] }: { buyable?: string[] }) {
-  // Annual first. See the note at the top of this file. One switch drives the cards and the table.
-  const [interval, setInterval] = useState<Interval>('annual');
+  // Monthly first. See the note at the top of this file. One switch drives the cards and the table.
+  const [interval, setInterval] = useState<Interval>('monthly');
   const annual = interval === 'annual';
 
   const shortPrice = (p: Plan): string => {
     const e = PLANS[p];
     if (e.priceMonthly === null) return 'Custom';
     if (e.priceMonthly === 0) return 'Free';
-    return annual && e.priceAnnual !== null ? `${money(e.priceAnnual)}/yr` : `${money(e.priceMonthly)}/mo`;
+    // The same figure as the cards above: the price per month, and how an annual plan is billed.
+    return annual && e.priceAnnual !== null ? `${money(e.priceAnnual / 12)}/mo, billed yearly` : `${money(e.priceMonthly)}/mo`;
   };
 
   return (
@@ -153,9 +155,9 @@ export default function PricingClient({ buyable = [] }: { buyable?: string[] }) 
                 Know when your model decisions <span className="lp-b">stop being right</span>
               </h1>
               <p className="lp-lead lp-intro" style={intro('.18s')}>
-                The evidence is free — every category ranking over the last 24 hours, 7 days and 30 days, and the full
-                methodology. Paid plans buy freshness, depth and workflow: the newest run the moment it lands, full
-                comparable history, the diagnosis behind a change, more tracked models, routing and team features.
+                Model pages and the full methodology are open to read with no account. A plan gives you the live
+                leaderboard and the analysis around it: the newest run the moment it lands, full comparable history,
+                the diagnosis behind a change, more tracked models, routing and team features.
               </p>
               <div className="lp-cta lp-intro" style={intro('.26s')}>
                 <a className="lp-btn lp-btn-primary lp-btn-lg" href="#plans">See the plans <span className="lp-ar" aria-hidden="true">→</span></a>
@@ -163,7 +165,7 @@ export default function PricingClient({ buyable = [] }: { buyable?: string[] }) 
               </div>
             </div>
             <dl className="lp-facts lp-intro" style={intro('.34s')}>
-              <div><dt>$0</dt><dd>for every ranking over 24 hours, 7 days and 30 days, with a free account</dd></div>
+              <div><dt>7 days</dt><dd>to change your mind: a full refund on your first subscription, from your billing page</dd></div>
               <div><dt>2 mo</dt><dd>free on every annual plan: billed once instead of twelve times</dd></div>
               <div><dt>0%</dt><dd>markup on provider tokens on every plan: your provider bills you directly</dd></div>
             </dl>
@@ -182,7 +184,7 @@ export default function PricingClient({ buyable = [] }: { buyable?: string[] }) 
             heading={(
               <div className="lp-head">
                 <p className="lp-kicker">Plans</p>
-                <h2 className="lp-h2">Free evidence, paid diagnosis</h2>
+                <h2 className="lp-h2">Choose your plan</h2>
               </div>
             )}
           />
@@ -279,7 +281,7 @@ export default function PricingClient({ buyable = [] }: { buyable?: string[] }) 
               <thead>
                 <tr>
                   <th scope="col"><span className="lp-sr">Feature</span></th>
-                  {SELLABLE_PLANS.map(p => (
+                  {COMPARE_PLANS.map(p => (
                     <th key={p} scope="col" className={p === 'teams' ? 'is-featured' : ''}>
                       <b>{PLANS[p].label}</b><span>{shortPrice(p)}</span>
                     </th>
@@ -290,12 +292,12 @@ export default function PricingClient({ buyable = [] }: { buyable?: string[] }) 
                 {GROUPS.map(g => (
                   <Fragment key={g.title}>
                     <tr className="pr-group">
-                      <th scope="colgroup" colSpan={SELLABLE_PLANS.length + 1}>{g.title}</th>
+                      <th scope="colgroup" colSpan={COMPARE_PLANS.length + 1}>{g.title}</th>
                     </tr>
                     {g.rows.map(r => (
                       <tr key={r.label}>
                         <th scope="row" className="pr-row-label">{r.label}{r.note && <small>{r.note}</small>}</th>
-                        {SELLABLE_PLANS.map(p => (
+                        {COMPARE_PLANS.map(p => (
                           <td key={p} className={p === 'teams' ? 'is-featured' : ''}><Cell v={r.get(p)} /></td>
                         ))}
                       </tr>
@@ -338,12 +340,12 @@ export default function PricingClient({ buyable = [] }: { buyable?: string[] }) 
         <div className="lp-wrap">
           <h2 className="lp-h2 lp-up">Questions about a plan?</h2>
           <p className="lp-lead lp-up">
-            We are a small team and we answer our own email. Or start on the free tier: every ranking over 24 hours,
-            7 days and 30 days, no card required.
+            We are a small team and we answer our own email. Or pick a plan and start now — cancel any time, with a
+            full refund in the first 7 days.
           </p>
           <div className="lp-cta lp-up">
             <Link className="lp-btn lp-btn-primary lp-btn-lg" href="/contact?topic=sales">Talk to us <span className="lp-ar" aria-hidden="true">→</span></Link>
-            <Link className="lp-btn lp-btn-ghost lp-btn-lg" href="/auth/signup">Create free account</Link>
+            <Link className="lp-btn lp-btn-ghost lp-btn-lg" href="/auth/signup">Create account</Link>
           </div>
         </div>
       </section>

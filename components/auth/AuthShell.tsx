@@ -9,7 +9,7 @@ type Mode = 'signin' | 'signup' | 'account';
 
 const PANEL: Record<Mode, { kicker: string; title: string }> = {
   signin: { kicker: 'Welcome back', title: 'Pick up where the models left off.' },
-  signup: { kicker: 'Free account', title: 'Know which model is best today.' },
+  signup: { kicker: 'Create your account', title: 'Know which model is best today.' },
   account: { kicker: 'Your account', title: 'Your models, your alerts, your router.' },
 };
 
@@ -38,7 +38,7 @@ export default function AuthShell({ mode, children }: { mode: Mode; children: Re
           <h2 className="au-h">{panel.title}</h2>
           <ul className="au-points">
             <li><b>The live leaderboard</b> — every model we measure, re-ranked after every benchmark run.</li>
-            <li><b>Drift alerts</b> by email on the models you watch — three free.</li>
+            <li><b>Drift alerts</b> by email on the models you watch.</li>
             <li><b>The Smart Router</b> — one OpenAI-compatible endpoint, your own provider keys, no markup.</li>
           </ul>
         </div>
@@ -47,7 +47,7 @@ export default function AuthShell({ mode, children }: { mode: Mode; children: Re
       <main className="au-main">
         <Link className="au-brand au-brand-m" href="/" aria-label="AI Stupid Level home">{marks}</Link>
         <div className="au-card">{children}</div>
-        <p className="au-legal">Free to create. We never sell your data.</p>
+        <p className="au-legal">We never sell your data.</p>
       </main>
     </div>
   );

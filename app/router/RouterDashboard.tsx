@@ -20,6 +20,7 @@ import { scoreLabel } from '@/components/landing/util';
 import { ActivityRow, providerName } from '@/components/router/RecentRequests';
 import ModelChangesPane from '@/components/router/ModelChanges';
 import { STRATEGY_NAME } from '@/lib/router-adaptive';
+import { SAVINGS_BASELINE, savingsView } from '@/lib/router-savings';
 import '@/styles/studio-router.css';
 
 
@@ -94,6 +95,8 @@ function RouterDashboardContent() {
   const [overview, setOverview] = useState<AnalyticsOverview | null>(null);
   const [recentRequests, setRecentRequests] = useState<RecentRequest[]>([]);
   const [costSavings, setCostSavings] = useState<CostSavings | null>(null);
+  // The figure as shown, or null while the API does not carry the comparison (lib/router-savings.ts).
+  const savings = savingsView(costSavings);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [checkingSubscription, setCheckingSubscription] = useState(true);
@@ -546,10 +549,10 @@ function RouterDashboardContent() {
           </Stats>
         </div>
 
-        {/* Cost savings highlight */}
-        {costSavings && parseFloat(costSavings.savings) > 0 && (
-          <Note tone="good" title={`Cost savings: $${costSavings.savings}`}>
-            {pctText(costSavings.savingsPercentage)} saved vs. worst case · {Number(costSavings.totalRequests).toLocaleString()} requests processed
+        {/* Cost savings highlight: routed requests against the top-scoring model each could have used. */}
+        {savings && savings.saved > 0 && (
+          <Note tone="good" title={`Cost savings: $${savings.saved.toFixed(savings.saved < 1 ? 4 : 2)}`}>
+            {pctText(savings.pct)} less than the same tokens on {SAVINGS_BASELINE} · {savings.requests.toLocaleString()} routed request{savings.requests === 1 ? '' : 's'}{savings.since ? ` since ${savings.since}` : ''}
           </Note>
         )}
 

@@ -38,10 +38,13 @@ const ERRORS: Record<string, ErrorCopy> = {
     body: 'Sign-in links can only be used once, and they stop working after a while. Request a fresh one and it will arrive in a moment.',
     action: { label: 'Send a new link', href: '/auth/forgot-password' },
   },
+  // What Auth.js reports for every provider return it could not finish. In practice that is a
+  // consent screen that was cancelled, or a return opened a second time (the Back button, a
+  // restored tab), not a fault of the service: the page used to say "the sign-in service is
+  // misconfigured" to someone who had pressed Cancel at Google (2026-12-09).
   Configuration: {
-    title: 'Sign-in is temporarily unavailable',
-    body: 'This one is on us, not on you — the sign-in service is misconfigured. Please try again shortly, and get in touch through the contact form if it persists.',
-    action: { label: 'Contact us', href: '/contact?topic=support' },
+    title: 'Sign-in was not completed',
+    body: 'Google or GitHub did not finish the sign-in: the consent screen was cancelled, or this page was opened a second time. Nothing was changed. Start again and it will work; if it keeps happening, tell us through the contact form.',
   },
   OAuthCallback: {
     title: 'The provider did not complete sign-in',

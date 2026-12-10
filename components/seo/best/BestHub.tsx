@@ -47,9 +47,7 @@ const num = (id: string) => tocNumber(TOC, id);
 export default async function BestHub(): Promise<React.JSX.Element> {
   const [boards, price] = await Promise.all([getBoards24h(), getPrice()]);
 
-  const FREE = PLANS.free;
-  const freeRequests = n(FREE.routerRequestsPerMonth);
-  const FREE_TIER = `Free account: every ranking over 24 hours, 7 days and ${FREE.historyDays} days, a ${FREE.watchedModels}-model watchlist with email alerts, ${freeRequests} routed requests a month and a Data API key. No card.`;
+  const FREE_TIER = `From $${PLANS.pro.priceMonthly}/mo: every category ranking with the newest run as it lands, a ${PLANS.pro.watchedModels}-model watchlist with email alerts, ${n(PLANS.pro.routerRequestsPerMonth)} routed requests a month and a Data API key.`;
 
   /* ── the Combined board ── */
   const top = boards ? boardTop(boards, 'combined', 5) : [];
@@ -120,7 +118,7 @@ export default async function BestHub(): Promise<React.JSX.Element> {
         jobVerdict.coding ? `Coding: ${jobVerdict.coding}` : 'Coding: the Coding board, re-tested every four hours, on [best LLM for coding](/best-llm-for-coding).',
         jobVerdict.reasoning ? `Reasoning: ${jobVerdict.reasoning}` : 'Reasoning: the Reasoning board, re-tested daily, on [best LLM for reasoning](/best-llm-for-reasoning).',
         jobVerdict.agents ? `Agents and tool calling: ${jobVerdict.agents}` : 'Agents and tool calling: the Tool use board, re-tested daily, on [best AI model for agents](/best-ai-model-for-agents).',
-        'Each page shows the five best-placed models with statistical ties and the full board behind a free sign-in.',
+        'Each page shows the five best-placed models with statistical ties and the full board behind sign-in.',
       ].join(' '),
     },
     {
@@ -133,7 +131,7 @@ export default async function BestHub(): Promise<React.JSX.Element> {
     },
     {
       q: 'Can I route each request to the best model automatically?',
-      a: `Yes. The Smart Router is one OpenAI-compatible endpoint with auto-* routing modes: auto-best follows the Combined board, auto-coding, auto-reasoning and auto-tooling follow their boards, the value modes take the most points per measured dollar of one run among models within five points of the best, and auto-fastest-quality one of the fastest within the same bar. Routing is drift-aware by default, uses your own provider keys and adds zero markup on tokens; Free includes ${freeRequests} routed requests a month. The modes are described in the [router documentation](/router/docs#strategies).`,
+      a: `Yes. The Smart Router is one OpenAI-compatible endpoint with auto-* routing modes: auto-best follows the Combined board, auto-coding, auto-reasoning and auto-tooling follow their boards, the value modes take the most points per measured dollar of one run among models within five points of the best, and auto-fastest-quality one of the fastest within the same bar. Routing is drift-aware by default, uses your own provider keys and adds zero markup on tokens. The modes are described in the [router documentation](/router/docs#strategies).`,
     },
   ];
 
@@ -209,7 +207,7 @@ export default async function BestHub(): Promise<React.JSX.Element> {
             {rows.length > 0 && (
               <ScoreTable rows={rows} caption={`${leaders.length > rows.length ? `The first ${word(rows.length)} of the ${leaders.length} models sharing first place on the Combined board over the last 24 hours, in board order` : `The ${word(rows.length)} best-placed models on the Combined board over the last 24 hours`} (coding 50%, reasoning 25%, tool use 25%). Score is out of 100 with its standard error; “=” marks a statistical tie.`} />
             )}
-            <LeaderboardCta cta="best-hub-overall-leaderboard" label="Sign in for the full leaderboard →" sub={FREE_TIER} />
+            <LeaderboardCta cta="best-hub-overall-leaderboard" label="See the full leaderboard →" sub={FREE_TIER} />
           </RdSection>
 
           <RdSection id="jobs" n={num('jobs')} title="Which AI model is best for each job?"
@@ -273,7 +271,7 @@ export default async function BestHub(): Promise<React.JSX.Element> {
           lead={FREE_TIER}
           actions={(
             <CtaRow>
-              <RouterCta cta="best-hub-final-router" label="Get a free router key →" />
+              <RouterCta cta="best-hub-final-router" label="Get a router key →" />
               <LeaderboardCta ghost cta="best-hub-final-leaderboard" />
             </CtaRow>
           )}

@@ -797,7 +797,7 @@ function BudgetEditor({ keyRow, onSaved }: { keyRow: any; onSaved: () => void })
         <input type="checkbox" className="st-check" checked={hard} onChange={e => setHard(e.target.checked)} />
         <div>
           <b>Refuse requests over budget</b>
-          <span>Off: alerts only. On: a request that would take the month past the budget is refused with HTTP 429 before any model is called.</span>
+          <span>Off: alerts only. On: a request that would take the month past the budget is refused with HTTP 429 before any model is called, and close to the limit an answer is cut at what the budget can still pay for.</span>
         </div>
       </label>
       {error && <div role="alert" className="st-error">{error}</div>}

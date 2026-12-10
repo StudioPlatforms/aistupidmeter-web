@@ -203,7 +203,7 @@ export default async function AboutPage() {
           ['The tasks are not.', <>When the task bank was public, providers optimised against it, and a test that can be studied in advance — or scraped into training data — stops measuring anything. The backend that holds the tasks, runners and scoring code stays private; the <a key="g" href="https://github.com/StudioPlatforms/aistupidmeter-web" {...ext}>web application is open source</a>, so the site you are reading can be checked line by line.</>],
           ['Every score is versioned.', 'Each one records the exact version of the tests it ran under, so a change we make is never mistaken for a change the model made.'],
           ['Corrections stay on the record.', <>When we find a fault in our own measurement we say so and retract what it produced — 492 drift incidents in September 2026 — rather than quietly deleting it. What the record has caught, and what it has not, is written up under <Link key="r" href="/research">Research</Link>.</>],
-          ['You can check it yourself.', <><Link key="t" href="/router/test-keys">Test your keys</Link> runs the same tasks with your own API keys, scored by the same code as our published runs, and the <Link key="a" href="/api-docs">Data API</Link> serves the same data as JSON with a free key.</>],
+          ['You can check it yourself.', <><Link key="t" href="/router/test-keys">Test your keys</Link> runs the same tasks with your own API keys, scored by the same code as our published runs, and the <Link key="a" href="/api-docs">Data API</Link> serves the same data as JSON with a Data API key.</>],
         ]} />
       </RdSection>
 
@@ -218,7 +218,7 @@ export default async function AboutPage() {
           ...(modelsNow ? [{ value: String(modelsNow), count: modelsNow, label: 'models tested now' }] : []),
         ]} />
         <RdProse>
-          <p>Beyond the free site and the Data API, we license the underlying data in bulk to teams that need more, and only to organisations that are not model vendors. Everything listed is data we hold today; we do not sell datasets we have not collected.</p>
+          <p>Beyond the site and the Data API, we license the underlying data in bulk to teams that need more, and only to organisations that are not model vendors. Everything listed is data we hold today; we do not sell datasets we have not collected.</p>
         </RdProse>
         <RdFacts rows={[
           ['Performance time series', `Every score, per model, per measure and per suite, with the test version each run used${runsAtLeast ? ` — ${runsAtLeast} runs` : ''}, with intervals and per-attempt variation.`],

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
+import { subscriptionRequired } from '@/lib/gate-api';
 import { setForumUsername, checkUsernameAvailable } from '@/lib/forum-db';
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_-]+$/;
@@ -35,6 +36,9 @@ export async function POST(request: NextRequest) {
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    // Paid-only: a walled account cannot take part until it subscribes (lib/gate-api.ts).
+    const wall = subscriptionRequired(session);
+    if (wall) return wall;
 
     const userId = parseInt(session.user.id);
 

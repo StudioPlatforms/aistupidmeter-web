@@ -16,6 +16,7 @@ import JsonLd from '@/components/seo/JsonLd';
 import { breadcrumbLd, graphLd, webPageLd } from '@/lib/seo';
 import { PageHead, Pane, CodeBlock, CopyButton, Tag, type CodeSample } from '@/components/studio';
 import { CC_SWITCH_APPS, ccSwitchProviderLink } from '@/lib/cc-switch';
+import { DIFY_PLUGIN_URL, DIFY_SETUP_URL } from '@/lib/partner-links';
 import '@/styles/studio-docs.css';
 
 const BASE_URL = 'https://aistupidlevel.info/v1';
@@ -504,8 +505,11 @@ name = "AI Stupid Level"
 base_url = "https://aistupidlevel.info/v1"
 env_key = "ASL_ROUTER_KEY"
 wire_api = "chat"` },
-  { label: 'Dify', lang: 'text', code: `Plugins → Marketplace → search "AI Stupid Level" → Install
-Settings → Model Provider → AI Stupid Level → paste your router key (aism_…)
+  { label: 'Dify', lang: 'text', code: `Integrations → Model Provider → install "AI Stupid Level"
+  (from Install model providers, or search the Marketplace)
+AI Stupid Level → Add API Key → paste your router key (aism_…)
+
+Older Dify versions: Settings → Model Provider
 
 The routing modes (auto-coding, auto-tooling, auto-best, …) then appear as models.` },
   { label: 'RAGFlow', lang: 'text', code: `Model providers → AI Stupid Level → Add the model
@@ -582,7 +586,7 @@ export OPENAI_API_BASE=https://aistupidlevel.info/v1
 export OPENAI_API_KEY=aism_your_key_here
 aider --model openai/auto-coding
 
-# Optional: the router's limits, in .aider.model.metadata.json
+# Optional: sizes for Aider's own token accounting (not router limits)
 {
   "openai/auto-coding": {
     "max_input_tokens": 262144,
@@ -941,6 +945,7 @@ export default function DocsPage() {
                     <div><dt><code>X-AISM-Conversation</code></dt><dd><C>new</C>, <C>stayed</C>, <C>kept</C>, <C>kept_cost</C>, <C>switched</C> or <C>moved</C> — see <a href="#switching" onClick={e => jump(e, 'switching')}>Model switching</a></dd></div>
                     <div><dt><code>X-AISM-Switched-From</code></dt><dd>The model a conversation moved from (<C>switched</C>, <C>moved</C>)</dd></div>
                     <div><dt><code>X-AISM-Switch-Cost-Est</code></dt><dd>The estimated extra cost of re-sending the conversation to the new model, in USD (<C>switched</C>, <C>moved</C>)</dd></div>
+                    <div><dt><code>X-AISM-Output-Cap</code></dt><dd>Only under a hard budget (a key&apos;s hard limit, a project budget that stops at its limit, a person&apos;s cap), when the budget left is less than the model&apos;s full answer would cost: the most output tokens, thinking included, that the budget could pay for. The answer ends there</dd></div>
                     <div>
                       <dt><code>X-AISM-Streaming-Mode</code></dt>
                       <dd>
@@ -1241,7 +1246,8 @@ export default function DocsPage() {
                   <h3 className="sd-h3"><Endpoint method="GET" path="/v1/usage" /></h3>
                   <p className="st-text">
                     This month&apos;s requests used and included in your plan, your prepaid credits, whether a request would be accepted now, and this
-                    key&apos;s monthly budget and spend. Free, and not counted.
+                    key&apos;s monthly budget and spend. Free, and not counted. <C>plan</C> is <C>none</C> for an account without a plan: no
+                    requests are included, and prepaid credits still route.
                   </p>
                   <CodeBlock samples={one('cURL', 'bash', USAGE_CURL)} />
                 </div>
@@ -1371,7 +1377,7 @@ export default function DocsPage() {
                     <div><dt><code>@aistupidlevel/dsh-provider</code></dt><dd><strong>DeepSeek Harness</strong> plugin bundle: adds AI Stupid Level as a provider route with the routing modes as models</dd></div>
                     <div><dt><code>@aistupidlevel/openclaw-provider</code></dt><dd><strong>OpenClaw</strong> provider plugin on ClawHub: the routing modes as OpenClaw models, with a live model list</dd></div>
                     <div><dt><code>aistupidlevel</code></dt><dd><strong>Hermes Agent</strong> provider plugin in the official Hermes plugin catalog: <C>hermes plugins install aistupidlevel</C></dd></div>
-                    <div><dt>AI Stupid Level</dt><dd><strong>Dify</strong> model provider plugin on the Dify Marketplace, with the routing modes as models</dd></div>
+                    <div><dt>AI Stupid Level</dt><dd><strong>Dify</strong> model provider plugin <a href={DIFY_PLUGIN_URL} target="_blank" rel="noopener noreferrer">on the Dify Marketplace</a>, with the routing modes as models. <a href={DIFY_SETUP_URL} target="_blank" rel="noopener noreferrer">Dify’s model provider guide</a> shows where to install it and enter your router key</dd></div>
                     <div><dt>AI Stupid Level</dt><dd><strong>RAGFlow</strong> model provider: pick it under Model providers and paste your router key</dd></div>
                     <div><dt><code>@aistupidlevel/pi-provider</code></dt><dd><strong>Pi</strong> provider extension: the routing modes as Pi models, with the model that answered in the footer. <C>pi install npm:@aistupidlevel/pi-provider</C></dd></div>
                     <div><dt><code>lfx-aistupidlevel</code></dt><dd><strong>Langflow</strong> model provider and component: AI Stupid Level in the Language Model and Agent pickers. <C>pip install lfx-aistupidlevel</C>, then restart Langflow</dd></div>

@@ -32,7 +32,7 @@ export default function ProFeatureModal({ isOpen, onClose, feature }: ProFeature
   const featureDetails = {
     'board-insights': {
       title: 'Unlock the full leaderboard analysis',
-      description: 'Your free account shows every ranking over the last 24 hours, 7 days and 30 days. Pro adds the analysis around them: which models have quietly changed, which one to pick for each job, and what each one gives you for the money.',
+      description: 'The 24-hour, 7-day and 30-day views show every ranking over those windows. Pro adds the analysis around them: which models have quietly changed, which one to pick for each job, and what each one gives you for the money.',
       benefits: [
         'The drift monitor: every model compared with its own past runs',
         'Quick answers: the best model for code, the most reliable, the fastest and the best value',
@@ -43,7 +43,7 @@ export default function ProFeatureModal({ isOpen, onClose, feature }: ProFeature
     },
     'latest-scores': {
       title: 'See the latest scores, as they land',
-      description: 'Your free account shows each model’s averages over the last 24 hours, 7 days and 30 days. Pro shows the newest benchmark run the moment it finishes — the number to check before you deploy, switch models or chase a regression.',
+      description: 'The 24-hour, 7-day and 30-day views show each model’s averages over those windows. Pro shows the newest benchmark run the moment it finishes — the number to check before you deploy, switch models or chase a regression.',
       benefits: [
         'The newest score for every model, refreshed after each benchmark run',
         'Coding runs every 4 hours; reasoning and tool use daily',

@@ -133,7 +133,7 @@ export default function TeamsGuidePage() {
         </div>
         <RdProse>
           <p>
-            Free and Pro accounts cannot create a workspace, but can be invited to one. If the owner&apos;s plan
+            Pro accounts cannot create a workspace, but can be invited to one. If the owner&apos;s plan
             lapses below Developer, projects become read-only and project keys pause until it is renewed.
           </p>
         </RdProse>
@@ -263,8 +263,10 @@ export default function TeamsGuidePage() {
         <RdProse>
           <p>
             Spend is the provider&apos;s list price for the tokens each request used — the same figure as the report.
-            A request reserves its most expensive possible cost before it is sent and settles to the actual cost
-            after, so many requests at once cannot run past a budget that stops at its limit. Your provider&apos;s
+            An estimate of a request&apos;s cost is reserved before it is sent and settles to the actual cost
+            after. When a budget that stops at its limit, or a person&apos;s cap, has less left than a full answer
+            would cost, the answer is limited to what is left (the response header <code>X-AISM-Output-Cap</code> says
+            so), so a request cannot take the month further than the budget it found. Your provider&apos;s
             invoice is the final word: discounts and caching are not included.
           </p>
         </RdProse>

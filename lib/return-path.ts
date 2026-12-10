@@ -22,3 +22,21 @@ export function withReturn(page: '/auth/signin' | '/auth/signup', returnTo?: str
   const next = safeReturnPath(returnTo);
   return next === '/' ? page : `${page}?callbackUrl=${encodeURIComponent(next)}`;
 }
+
+/**
+ * The plan and billing period a return path asks to pay for, when it is the checkout route
+ * (`/api/stripe/checkout?plan=pro&interval=monthly`, what every "Get <plan>" button and the sign-up
+ * page's own buttons carry). Null for anything else: the person then chooses on the plans page.
+ */
+export function checkoutChoice(returnTo: string | null | undefined): { plan: 'pro' | 'developer' | 'teams' | null; interval: 'monthly' | 'annual' | null } {
+  try {
+    const u = new URL(safeReturnPath(returnTo), 'https://aistupidlevel.info');
+    if (u.pathname !== '/api/stripe/checkout') return { plan: null, interval: null };
+    const p = u.searchParams.get('plan');
+    const i = u.searchParams.get('interval');
+    const plan = p === 'pro' || p === 'developer' || p === 'teams' ? p : null;
+    return { plan, interval: plan ? (i === 'annual' ? 'annual' : 'monthly') : null };
+  } catch {
+    return { plan: null, interval: null };
+  }
+}

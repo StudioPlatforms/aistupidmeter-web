@@ -92,7 +92,7 @@ export async function GET(request: NextRequest) {
         error: 'forbidden_origin',
         message:
           'Tokens are only issued to the aistupidlevel.info site. For programmatic access use the ' +
-          'Data API at /api/v1 — a key is free.',
+          'Data API at /api/v1 — a key comes with every plan.',
         docs: 'https://aistupidlevel.info/api-docs',
       },
       { status: 403, headers: { 'Cache-Control': 'no-store' } }

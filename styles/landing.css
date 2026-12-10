@@ -562,7 +562,9 @@ html:has(.lp) { scroll-behavior: smooth; }
 .lp-bill button[aria-pressed='true'] { background: var(--lp-fg); color: var(--lp-bg); }
 .lp-bill em { font-style: normal; color: var(--lp-good); font-weight: 600; margin-left: 6px; }
 .lp-bill button[aria-pressed='true'] em { color: inherit; opacity: .75; }
-.lp-plans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--lp-line); border-radius: 20px; background: var(--lp-card); overflow: hidden; box-shadow: var(--lp-shadow-1); }
+/* Three paid plans. The billing page's change-plan section can list a fourth (a grandfathered Free account's own plan): .is-4. */
+.lp-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--lp-line); border-radius: 20px; background: var(--lp-card); overflow: hidden; box-shadow: var(--lp-shadow-1); }
+.lp-plans.is-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .lp-plan { position: relative; display: grid; grid-row: span 7; grid-template-rows: subgrid; row-gap: 0; align-content: start; padding: 30px 28px 32px; }
 .lp-plan + .lp-plan { border-left: 1px solid var(--lp-line); }
 .lp-plan.is-pop { background: color-mix(in srgb, var(--lp-accent) 6%, var(--lp-card)); }
@@ -677,13 +679,16 @@ html:has(.lp) { scroll-behavior: smooth; }
   .lp-models { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .lp-drift { grid-template-columns: minmax(0, 1fr); }
   .lp-cqs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lp-plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lp-plan:nth-child(3) { border-left: 0; }
-  .lp-plan:nth-child(n+3) { border-top: 1px solid var(--lp-line); }
+  .lp-plans.is-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lp-plans.is-4 .lp-plan:nth-child(3) { border-left: 0; }
+  .lp-plans.is-4 .lp-plan:nth-child(n+3) { border-top: 1px solid var(--lp-line); }
   .lp-causes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lp-causes > div:nth-child(3) { border-left: 0; padding-left: 0; }
 }
 @media (max-width: 980px) {
+  /* three plan cards are too narrow for their prices below this: one under the other */
+  .lp-plans:not(.is-4) { grid-template-columns: minmax(0, 1fr); }
+  .lp-plans:not(.is-4) .lp-plan + .lp-plan { border-left: 0; border-top: 1px solid var(--lp-line); }
   .lp-links, .lp-nav-cta .lp-hide-sm { display: none; }
   .lp-menu { display: grid; }
   .lp-head-split { grid-template-columns: minmax(0, 1fr); }
@@ -756,8 +761,8 @@ html:has(.lp) { scroll-behavior: smooth; }
   .lp-steps { grid-template-columns: minmax(0, 1fr); row-gap: 36px; }
   .lp-step { padding: 0; }
   .lp-offer > div, .lp-offer .lp-btn { width: 100%; }
-  .lp-plans { grid-template-columns: minmax(0, 1fr); border-radius: 18px; }
-  .lp-plan + .lp-plan { border-left: 0; border-top: 1px solid var(--lp-line); }
+  .lp-plans, .lp-plans.is-4 { grid-template-columns: minmax(0, 1fr); border-radius: 18px; }
+  .lp-plan + .lp-plan, .lp-plans.is-4 .lp-plan + .lp-plan { border-left: 0; border-top: 1px solid var(--lp-line); }
   .lp-plan { padding: 26px 22px 28px; }
   .lp-ent { padding: 20px; }
   .lp-ent .lp-btn { width: 100%; }
@@ -1012,4 +1017,16 @@ html:has(.lp) { scroll-behavior: smooth; }
   .lp-rb-to, .lp-js .lp-rb.lp-up:not(.is-in) .lp-rb-to { animation: none; opacity: 1; }
   .lp .lp-pr-row, .lp-pr-bar i, .lp-pr-rows { transition: none; animation: none; }
   .lp-js .lp-up:not(.is-in) .lp-pr-bar i { transform: scaleX(var(--w)); }
+}
+
+/* ── small phones (≤ 380px): nothing may run out of its box ── */
+@media (max-width: 380px) {
+  /* A long label wraps inside its button instead of running past both edges. The nav's buttons keep their fixed height. */
+  .lp .lp-btn:not(.lp-nav .lp-btn) { white-space: normal; height: auto; min-height: 44px; padding-block: 10px; line-height: 1.25; text-align: center; }
+  .lp .lp-btn-lg:not(.lp-nav .lp-btn) { min-height: 54px; }
+  /* The big figures scale to their half-width cells. */
+  .lp-stat b { font-size: 8.4vw; }
+  /* The header rows of the two router visuals wrap rather than clip. */
+  .lp-rb-head, .lp-rv-label { flex-wrap: wrap; row-gap: 4px; }
+  .lp-rv-label { white-space: normal; }
 }

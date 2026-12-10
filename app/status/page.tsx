@@ -170,7 +170,7 @@ export default async function StatusPage() {
     ['When a check fails', 'We ask again fifteen seconds later and record the second answer, so one dropped connection is not published as ten minutes of outage. If the provider still cannot be reached, we test our own side before blaming theirs: whether our server stalled while the check was in flight, whether other providers failed to connect at the same moment, and whether two independent control endpoints answer. Any of those means the failure was ours: it is listed under checks we could not make and counts as neither uptime nor downtime.'],
     ['What we do not claim', `One probe, every ${interval} minutes, from one machine in Germany, on one account. A provider can be down for us and up for you, or the reverse. If your own traffic disagrees with this page, trust your own traffic.`],
     ['When a provider is down', 'We stop benchmarking it rather than publishing a number we did not measure, and run the missed models as soon as it answers again. An outage leaves a gap in the charts, and that gap is deliberate.'],
-    ['The same data by API', <>GET <code>/api/v1/providers</code> and GET <code>/api/v1/analytics/provider-reliability</code> return these figures with a free Data API key; both are on the <Link href="/api-docs">API reference</Link>.</>],
+    ['The same data by API', <>GET <code>/api/v1/providers</code> and GET <code>/api/v1/analytics/provider-reliability</code> return these figures with a Data API key; both are on the <Link href="/api-docs">API reference</Link>.</>],
   ];
 
   /* ── FAQ: one array feeds the visible rows and the FAQPage structured data ── */
@@ -202,8 +202,8 @@ export default async function StatusPage() {
     },
     {
       q: 'Can I get an email when a provider goes down?',
-      a: `Yes, on any plan. A free account can turn on provider outage emails in [account settings](/account/settings#email): when a provider you track or have connected keys for stops answering our checks for 20 minutes or more you get an email, and another when it answers again. ` +
-        `The [Smart Router](/router) handles the outage itself: it skips a provider that is not answering and routes the request to the next best model, on your own provider keys, with ${n(FREE.routerRequestsPerMonth)} routed requests a month free.`,
+      a: `Yes, on any plan. You can turn on provider outage emails in [account settings](/account/settings#email): when a provider you track or have connected keys for stops answering our checks for 20 minutes or more you get an email, and another when it answers again. ` +
+        `The [Smart Router](/router) handles the outage itself: it skips a provider that is not answering and routes the request to the next best model, on your own provider keys, with zero token markup.`,
     },
   ];
 
@@ -246,14 +246,14 @@ export default async function StatusPage() {
                       <RouterCta
                         cta="status-hero-router"
                         label="Route around it with the Smart Router →"
-                        sub={`Skips a provider that is not answering and routes to the next best model · your own keys · ${n(FREE.routerRequestsPerMonth)} requests a month free`}
+                        sub={`Skips a provider that is not answering and routes to the next best model · your own keys · zero token markup`}
                       />
                       <SignupCta
                         cta="status-hero-alerts"
                         ghost
                         next="/account/settings#email"
                         label="Email me when it stops answering →"
-                        sub="Free account · provider alerts on any plan"
+                        sub="Provider alerts on any plan"
                       />
                     </CtaRow>
                     <p className="lp-fine"><Link href="/router/docs" data-cta="status-hero-router-docs">How fallbacks work in the Smart Router</Link></p>
@@ -264,7 +264,7 @@ export default async function StatusPage() {
                       cta="status-hero-alerts"
                       next="/account/settings#email"
                       label="Email me when a provider stops answering →"
-                      sub="Free account · provider alerts on any plan · an email after 20 minutes without an answer, and again when it comes back"
+                      sub="Provider alerts on any plan · an email after 20 minutes without an answer, and again when it comes back"
                     />
                     <LeaderboardCta cta="status-hero-leaderboard" ghost />
                   </CtaRow>

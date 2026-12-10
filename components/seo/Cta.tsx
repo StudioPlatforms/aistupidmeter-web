@@ -52,13 +52,13 @@ function Block({ href, label, sub, cta, ghost, login, loginText = ['Already have
 /** Choosing between models: the boards. */
 export function LeaderboardCta({ label, sub, cta, ghost, loginText }: { label?: string; sub?: string; cta: string; ghost?: boolean; loginText?: [string, string] }) {
   const signedIn = useSignedIn();
-  // Captions are sign-up pitches (free account, no card): never shown to a signed-in visitor.
+  // Captions are sign-up pitches for a paid plan: never shown to a signed-in visitor.
   if (signedIn) return <Block href="/" label={label ?? 'Open the leaderboard →'} cta={cta} ghost={ghost} />;
   return (
     <Block
       href={signup('/')}
       label={label ?? 'See every model on every board →'}
-      sub={sub ?? `Free account · 24 hours, 7 days and ${FREE.historyDays} days · no card`}
+      sub={sub ?? `From $${PLANS.pro.priceMonthly}/mo · every category ranking · the newest run as it lands`}
       cta={cta}
       ghost={ghost}
       login={signin('/')}
@@ -75,7 +75,7 @@ export function WatchCta({ slug, label, sub, cta, ghost }: { slug?: string; labe
     <Block
       href={signedIn ? next : signup(next)}
       label={label ?? 'Get an email when it changes →'}
-      sub={signedIn ? undefined : sub ?? `${cap(word(FREE.watchedModels))} models free · email when a watched model's coding score falls five points in a week`}
+      sub={signedIn ? undefined : sub ?? `Up to ${PLANS.pro.watchedModels} tracked models · email when a watched model's coding score falls five points in a week`}
       cta={cta}
       ghost={ghost}
     />
@@ -89,8 +89,8 @@ export function RouterCta({ label, sub, cta, ghost }: { label?: string; sub?: st
   return (
     <Block
       href={signup('/router/keys')}
-      label={label ?? 'Get a free router key →'}
-      sub={sub ?? `${n(FREE.routerRequestsPerMonth)} routed requests a month free · your own provider keys · no card`}
+      label={label ?? 'Get a router key →'}
+      sub={sub ?? `Your own provider keys · zero token markup · on every provider and every mode`}
       cta={cta}
       ghost={ghost}
     />

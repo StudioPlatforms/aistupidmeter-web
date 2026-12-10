@@ -21,6 +21,7 @@ import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { withReturn } from '../lib/return-path';
+import { toSubscribeIfWalled } from '../lib/walled-client';
 
 interface Props {
   modelId: number | string;
@@ -90,6 +91,7 @@ export default function TrackModelButton({ modelId, modelName, slug, knownTracke
           body: JSON.stringify({ modelId: Number(modelId) }),
         });
         const d = await r.json();
+        if (toSubscribeIfWalled(d)) return;
         if (d?.success) setState('tracked');
         else if (d?.error === 'watchlist_limit_reached') setLimitMsg(d.message);
       }

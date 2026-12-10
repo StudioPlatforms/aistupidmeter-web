@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import AccountShell from '@/components/AccountShell';
+import { requireActivated } from '@/lib/require-activation';
 import WatchlistClient from './WatchlistClient';
 
 export const metadata: Metadata = {
@@ -19,7 +20,10 @@ export const metadata: Metadata = {
  */
 export const dynamic = 'force-dynamic';
 
-export default function WatchlistPage() {
+export default async function WatchlistPage() {
+  // A gated (new, unpaid, non-provider) account is sent to the Subscribe wall before it reaches the
+  // watchlist — there are no free accounts any more (owner, 2026-11-26).
+  await requireActivated();
   return (
     <AccountShell>
       <WatchlistClient />

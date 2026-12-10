@@ -148,7 +148,7 @@ const FEATURE_BENEFITS: Record<Capability, Array<{ title: string; description: s
   ],
   'data-api': [
     { title: 'Programmatic access', description: 'Read scores, rankings, history, drift and incidents from your own tooling.' },
-    { title: 'Quota that scales', description: 'Free is an evaluation tier; paid plans lift the daily and per-minute limits.' },
+    { title: 'Quota that scales', description: 'Every plan includes a key; higher plans lift the daily and per-minute limits.' },
     { title: 'Stable contract', description: 'Versioned endpoints with rate-limit headers on every response.' },
   ],
   analysis: [

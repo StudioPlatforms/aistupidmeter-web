@@ -220,7 +220,7 @@ export default async function MethodologyPage() {
           ['“=4”', <>A statistical tie: the models sharing the rank are closer than the measurement can separate. A rank without “=” stands on its own. <a key="r" href="#ranks">How ties are decided</a>.</>],
           ['Amber “5/7 tasks”', 'The provider declined some tasks, and the model was graded on the rest.'],
           ['Grey group at the foot', <>Models with no current rank on that board. <a key="c" href="#community">Community-funded</a> models show the date of their last funded run.</>],
-          ['Latest, 24H, 7D, 1M', 'Latest is the newest score, on paid plans; the others average the real measurements in the window and are free.'],
+          ['Latest, 24H, 7D, 1M', 'Latest is the newest score, on paid plans; the others average the real measurements in the window.'],
         ]} />
         <RdProse>
           <h3>The four layouts</h3>
@@ -428,13 +428,13 @@ export default async function MethodologyPage() {
       </RdSection>
 
       <RdSection id="api" n={num('api')} title="Data API"
-        lead="The same data, as JSON, at /api/v1. A free key is required and takes about thirty seconds to create.">
+        lead="The same data, as JSON, at /api/v1. A Data API key is required and takes about thirty seconds to create.">
         <RdFacts rows={[
           [<code key="a">GET /api/v1/models</code>, 'Current rankings with confidence intervals'],
           [<code key="b">GET /api/v1/models/:id/history?period=7d</code>, 'Historical series'],
           [<code key="c">GET /api/v1/models/:id</code>, 'One model in detail'],
           [<code key="d">GET /api/v1/analytics/degradations</code>, 'Models currently degrading, with magnitude'],
-          ['Limits', 'Free 10 requests a day (1 a minute) · Pro 10,000 a day (60 a minute) · Developer 25,000 a day (120 a minute) · Teams 100,000 a day (300 a minute); X-RateLimit headers on every response, 429 when exceeded, daily quotas reset at 00:00 UTC'],
+          ['Limits', 'Pro 10,000 a day (60 a minute) · Developer 25,000 a day (120 a minute) · Teams 100,000 a day (300 a minute); X-RateLimit headers on every response, 429 when exceeded, daily quotas reset at 00:00 UTC'],
         ]} />
         <RdProse>
           <p><Link href="/account/data-keys">Create a key</Link> · <Link href="/api-docs">Full API reference</Link>. Volume beyond these tiers and commercial redistribution are arranged directly — <Link href="/contact">get in touch</Link>.</p>

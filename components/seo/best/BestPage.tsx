@@ -147,9 +147,7 @@ export default async function BestPage({ category }: { category: BestKey }): Pro
   const benchPage = Object.values(BENCH).find((b) => b.best === category) ?? null;
   const [roster, boards, price] = await Promise.all([getRoster(), getBoards24h(), getPrice()]);
 
-  const FREE = PLANS.free;
-  const freeRequests = n(FREE.routerRequestsPerMonth);
-  const FREE_TIER = `Free account: every ranking over 24 hours, 7 days and ${FREE.historyDays} days, a ${FREE.watchedModels}-model watchlist with email alerts, ${freeRequests} routed requests a month and a Data API key. No card.`;
+  const FREE_TIER = `From $${PLANS.pro.priceMonthly}/mo: every category ranking with the newest run as it lands, a ${PLANS.pro.watchedModels}-model watchlist with email alerts, ${n(PLANS.pro.routerRequestsPerMonth)} routed requests a month and a Data API key.`;
   const isBoard = c.kind === 'board';
   const metric = c.metric ?? 'costPerSuccess';
   const label = boardLabel(c.board);
@@ -265,7 +263,7 @@ export default async function BestPage({ category }: { category: BestKey }): Pro
   const num = (id: string) => tocNumber(toc, id);
 
   /* ── the router answer, shared by the section and the FAQ ── */
-  const routerAnswer = `Set model to ${c.routerModel} on the Smart Router’s OpenAI-compatible endpoint and each request goes to ${c.routerDesc}.${c.routerAlt ? ` ${c.routerAlt.model} picks ${c.routerAlt.desc}.` : ''} The router ranks on the same benchmark results as this page and re-decides as they move; routing is drift-aware by default, uses your own provider keys and adds zero markup on tokens. Free includes ${freeRequests} routed requests a month. Every auto-* mode is described in the [router documentation](/router/docs#strategies).`;
+  const routerAnswer = `Set model to ${c.routerModel} on the Smart Router’s OpenAI-compatible endpoint and each request goes to ${c.routerDesc}.${c.routerAlt ? ` ${c.routerAlt.model} picks ${c.routerAlt.desc}.` : ''} The router ranks on the same benchmark results as this page and re-decides as they move; routing is drift-aware by default, uses your own provider keys and adds zero markup on tokens. Every auto-* mode is described in the [router documentation](/router/docs#strategies).`;
 
   /* ── FAQ: one array feeds the visible rows and the FAQPage structured data ── */
   const firstQ = isBoard
@@ -391,7 +389,7 @@ export default async function BestPage({ category }: { category: BestKey }): Pro
               <div>
                 <Verdict className="lp-intro">{verdictText ?? fallbackVerdict}</Verdict>
                 <CtaRow className="lp-intro">
-                  <RouterCta cta={cta('hero-router')} label="Route to the best automatically →" sub={`model: ${c.routerModel} · your own provider keys · ${freeRequests} requests a month free`} />
+                  <RouterCta cta={cta('hero-router')} label="Route to the best automatically →" sub={`model: ${c.routerModel} · your own provider keys · zero token markup`} />
                   <LeaderboardCta ghost cta={cta('hero-leaderboard')} />
                 </CtaRow>
                 {asOf && <AsOf className="lp-intro">{asOf}</AsOf>}
@@ -432,7 +430,7 @@ export default async function BestPage({ category }: { category: BestKey }): Pro
             </RdProse>
             {isBoard && rows.length > 0 && <ScoreTable rows={rows} caption={tableCaption} />}
             {!isBoard && prows.length > 0 && <PriceTable rows={prows} caption={tableCaption} days={nt.days} highlight={metric === 'costPerSuccess' ? 'cost' : 'median'} />}
-            <LeaderboardCta cta={cta('now-leaderboard')} label="Sign in for the full leaderboard →" sub={FREE_TIER} />
+            <LeaderboardCta cta={cta('now-leaderboard')} label="See the full leaderboard →" sub={FREE_TIER} />
           </RdSection>
 
           <RdSection id="how" n={num('how')} title="How the leader is decided">
@@ -543,7 +541,7 @@ export default async function BestPage({ category }: { category: BestKey }): Pro
               <p>
                 Set <code>model</code> to <code>{c.routerModel}</code> on the Smart Router’s OpenAI-compatible endpoint and each request goes to {c.routerDesc}.
                 {c.routerAlt && <> <code>{c.routerAlt.model}</code> picks {c.routerAlt.desc}.</>}
-                {' '}The router ranks on the same benchmark results as this page and re-decides as they move; routing is drift-aware by default, uses your own provider keys and adds zero markup on tokens. Free includes {freeRequests} routed requests a month.
+                {' '}The router ranks on the same benchmark results as this page and re-decides as they move; routing is drift-aware by default, uses your own provider keys and adds zero markup on tokens.
               </p>
               <p>Every auto-* mode is described in the <Link href="/router/docs#strategies">router documentation</Link>.</p>
             </RdProse>
@@ -595,7 +593,7 @@ export default async function BestPage({ category }: { category: BestKey }): Pro
           lead={FREE_TIER}
           actions={(
             <CtaRow>
-              <RouterCta cta={cta('final-router')} label="Get a free router key →" sub={`model: ${c.routerModel} · your own provider keys · zero markup on tokens`} />
+              <RouterCta cta={cta('final-router')} label="Get a router key →" sub={`model: ${c.routerModel} · your own provider keys · zero markup on tokens`} />
               <LeaderboardCta ghost cta={cta('final-leaderboard')} />
             </CtaRow>
           )}

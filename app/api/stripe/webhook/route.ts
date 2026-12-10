@@ -263,6 +263,15 @@ export async function POST(request: NextRequest) {
         }
 
         if (!user) {
+          // A sign-up that paid before it had an account (2026-12-09; lib/pending-signup.ts): its
+          // subscription names the account number reserved for it, and the first event to find the
+          // subscription active and paid opens the account. This one can be first when the bank's
+          // check finishes after Checkout does (incomplete, then active). For any other missing
+          // account activatePaidStart finds no sign-up waiting and changes nothing.
+          if (metaUserId && subscription.status === 'active' && isPaidStart(subscription) && !refundRequested(subscription)) {
+            const opened = await activatePaidStart(parseInt(metaUserId), subscription);
+            if (!opened.skipped) { console.log(`Subscription activated for user ${metaUserId}, an account its payment opened`); break; }
+          }
           console.error('Could not find user for subscription update');
           break;
         }

@@ -8,7 +8,9 @@
  *
  *  - activatePaidStart: grants the plan, records the payment and sends the confirmation, once,
  *    whichever of checkout.session.completed, customer.subscription.created/updated or the
- *    billing watch gets there first (they arrive milliseconds apart; lib/billing-notices once());
+ *    billing watch gets there first (they arrive milliseconds apart; lib/billing-notices once()).
+ *    From 2026-12-09 it also opens the account of a sign-up that paid before it had one
+ *    (lib/pending-signup.ts): the subscription names the account number reserved for it;
  *  - refundState / requestRefund / finishRefund: within 7 days of the subscription's start,
  *    Cancel and refund on /account/billing ends the plan at once and refunds every payment on it.
  *    The request is written on the subscription first (`asl_refund_requested_at`), so a refund
@@ -26,6 +28,8 @@ import { recordActivation } from '@/lib/activation';
 import { REFUND_DAYS, planForSubscription, type Interval } from '@/lib/stripe-plans';
 import { hasNotice, once, recordNotice, withNotices } from '@/lib/billing-notices';
 import { sendPurchaseConfirmationEmail, sendRefundConfirmationEmail } from '@/lib/email-service';
+import { keepsFreePlan } from '@/lib/account-access';
+import { openPaidAccount } from '@/lib/paid-signup';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2025-09-30.clover' });
 
@@ -198,7 +202,10 @@ export async function activatePaidStart(userId: number, sub: Stripe.Subscription
   if (sub.metadata?.userId !== String(userId)) return { granted: false, emailed: null, skipped: 'other_account' };
   // A refund has been asked for or made: the plan is ending, and a late event must never grant it again.
   if (refundRequested(sub)) return { granted: false, emailed: null, skipped: 'refund_requested' };
-  const user = findUserById(userId);
+  // A sign-up that paid before it had an account (2026-12-09): this payment is what opens it,
+  // with the number its Checkout Session reserved. Any other missing account (a deleted one) has
+  // no sign-up waiting, and stays missing.
+  const user = findUserById(userId) ?? await openPaidAccount(userId);
   if (!user) {
     console.error(`[paid-start] no account ${userId} for ${sub.id}`);
     return { granted: false, emailed: null, skipped: 'no_account' };
@@ -301,6 +308,43 @@ export async function activatePaidStart(userId: number, sub: Stripe.Subscription
     false,
   );
   return { granted, emailed: sent ? sent.done : null };
+}
+
+/**
+ * The buyer is back from Checkout (app/api/stripe/return): give the account its plan now, without
+ * waiting for the webhook, which can land a moment after the browser does. Without this an account
+ * that had just paid could meet the Subscribe wall, or be refused at sign-in, in that moment.
+ *
+ * It does what the webhook does for checkout.session.completed and nothing more; both end in
+ * activatePaidStart, which grants once and emails once however often it is called. The session id
+ * is the only credential here: it cannot be guessed, and confirming it can only give the plan that
+ * was paid for to the account it was bought for.
+ *
+ * 'active': the plan is on the account. 'unpaid': Stripe says the session was not completed and
+ * paid. 'pending': paid, but not activated by this call (the webhook or the billing watch does it).
+ * Throws when Stripe cannot be asked; Stripe gets 10 seconds and no retry, so a slow Stripe never
+ * holds the buyer on a blank page.
+ *
+ * `userId`: the account the session was bought for, when the session is complete and paid and
+ * names one (null otherwise). The return route reads it to send the buyer to the right next step:
+ * a password account its payment has just opened still has to confirm its email.
+ */
+export async function confirmCheckout(sessionId: string): Promise<{ state: 'active' | 'unpaid' | 'pending'; userId: number | null }> {
+  const cs = await stripe.checkout.sessions.retrieve(sessionId, { expand: ['subscription'] }, QUICK);
+  const paid = cs.payment_status === 'paid' || cs.payment_status === 'no_payment_required';
+  if (cs.mode !== 'subscription' || cs.status !== 'complete' || !paid) return { state: 'unpaid', userId: null };
+  const id = Number(cs.metadata?.userId);
+  const userId = Number.isInteger(id) && id > 0 ? id : null;
+  const sub = cs.subscription;
+  if (!userId || !sub || typeof sub === 'string') return { state: 'pending', userId };
+  if (sub.status !== 'active' || !isPaidStart(sub)) return { state: 'pending', userId };
+  const result = await activatePaidStart(userId, sub);
+  return { state: result.skipped ? 'pending' : 'active', userId };
+}
+
+/** The state alone, as before `confirmCheckout` existed. */
+export async function confirmCheckoutSession(sessionId: string): Promise<'active' | 'unpaid' | 'pending'> {
+  return (await confirmCheckout(sessionId)).state;
 }
 
 // ── Refund window ──────────────────────────────────────────────────────────
@@ -572,7 +616,9 @@ export async function finishRefund(userId: number, subscriptionId: string): Prom
   const endedMs = typeof endedS === 'number' && endedS > 0 ? endedS * 1000 : Date.now();
   const sent = await once(
     { kind: 'refund_confirmed', userId, email: user.email, ref: subscriptionId, detail: `Emailed: ${formatMoney(refundedCents, currency)} refunded, ${label} ended` },
-    () => sendRefundConfirmationEmail(user.email, { planLabel: label, amount: formatMoney(refundedCents, currency), ended: longDate(endedMs) }),
+    async () => sendRefundConfirmationEmail(user.email, {
+      planLabel: label, amount: formatMoney(refundedCents, currency), ended: longDate(endedMs), keepsFree: await keepsFreePlan(userId),
+    }),
     false,
   );
   return { refundedCents, currency, emailed: sent ? sent.done : null };

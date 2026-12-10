@@ -21,11 +21,10 @@ export const NO_CALLS = 'Score records that have no underlying calls are exclude
 
 const n = (x: number) => x.toLocaleString('en-US');
 
-/** The free tier in one sentence, with every number read from the plan table. */
+/** The entry plan in one sentence, with every number read from the plan table. */
 export function freeTierSentence(): string {
-  const f = PLANS.free;
-  const windows = f.historyDays === null ? 'every window' : `24 hours, 7 days and ${f.historyDays} days`;
-  return `Free account: every ranking over ${windows}, a ${f.watchedModels}-model watchlist with email alerts, ${n(f.routerRequestsPerMonth)} routed requests a month and a Data API key. No card.`;
+  const p = PLANS.pro;
+  return `From $${p.priceMonthly}/mo: every category ranking with the newest run as it lands, a ${p.watchedModels}-model watchlist with email alerts, ${n(p.routerRequestsPerMonth)} routed requests a month and a Data API key.`;
 }
 
 /** The registry entry for a research page; a missing slug is a build error, not a 404. */

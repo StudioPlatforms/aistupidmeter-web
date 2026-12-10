@@ -74,9 +74,14 @@
 /* grow from zero when the pane is revealed (StudioEffects marks it .is-in) */
 .st-js .st-up:not(.is-in) .sa-bar i, .st-js .st-up:not(.is-in) .sa-meter i { width: 0 !important; min-width: 0; }
 
-/* ── savings: your cost against the no-router baseline ────────────── */
+/* ── savings: your cost against the top-scoring model each request could have used ── */
 .st .sa-compare { display: grid; gap: 14px; }
-.st .sa-compare-row { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; align-items: center; column-gap: 16px; font-size: 14px; }
+.st .sa-compare-row { display: grid; grid-template-columns: 184px minmax(0, 1fr) auto; align-items: center; column-gap: 16px; font-size: 14px; }
+/* How the figure is counted, under the bars (or alone, before there is anything to compare). */
+.st .sa-how { margin: 18px 0 0; font-size: 13.5px; max-width: 92ch; }
+.st .sa-how + .sa-how { margin-top: 6px; }
+/* Alone in the pane (nothing compared yet): no gap above it. */
+.st .sa-how:first-child { margin-top: 0; }
 .st .sa-compare-row > span { color: var(--lp-fg2); }
 .st .sa-compare-row > b { font-weight: 600; color: var(--lp-fg); font-variant-numeric: tabular-nums; text-align: right; min-width: 84px; }
 .st .sa-compare .sa-bar { height: 10px; border-radius: 5px; }

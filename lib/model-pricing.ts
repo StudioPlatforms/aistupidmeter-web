@@ -17,7 +17,9 @@
  *   Where one is live it is noted in a comment.
  * - Long-context surcharge tiers are not modelled; the base tier is quoted.
  *
- * Verified 2026-07-31. Most recent change: Kimi K3.1 Pro ($2/$10) and Gemini 4 Argon
+ * Verified 2026-07-31. Most recent change: GPT-5.6 Sol back at its $5/$30 list price on 2026-12-04 (the $4/$20
+ * since 2026-09-15 was a promotion, over by then). Before that, GPT-6.2 Astra ($8/$40) and Sol ($2/$10) added
+ * 2026-12-04, the API's rows since 2026-11-17. Before that, Kimi K3.1 Pro ($2/$10) and Gemini 4 Argon
  * ($4/$20) added 2026-10-26. Before that, GPT-6.1 Sol on 2026-10-13 ($2/$10,
  * released 2026-09-29), and GPT-6 Astra on 2026-09-05 ($10/$50, GA
  * 2026-09-04), and OpenAI cut GPT-5.6 Terra 20% and Luna 80% on 2026-07-30.
@@ -38,6 +40,10 @@ export function getModelPricing(modelName: string, provider: string): ModelPrice
     // above. Fast mode ($20/$100) and Batch/Flex (-50%) tiers are not modelled.
     // Sol and Luna first: the generic gpt-6 branch is Astra's price (5x / 100x theirs).
     // GPT-6.1 Sol (2026-09-29) is spelled with a dot, so 'gpt-6-sol' does not catch it.
+    // GPT-6.2 (2026-11-17), the API's rows: without them both fell to the generic gpt-6 branch below and showed
+    // Astra's $10/$50 (Sol 5x its price). Read again on developers.openai.com/api/docs/pricing on 2026-12-04.
+    if (name.includes('gpt-6.2-astra')) return { input: 8, output: 40 };
+    if (name.includes('gpt-6.2-sol')) return { input: 2, output: 10 };
     if (name.includes('gpt-6.1-sol')) return { input: 2, output: 10 };
     if (name.includes('gpt-6.1-terra')) return { input: 1, output: 5 };
     if (name.includes('gpt-6-sol')) return { input: 2, output: 10 };
@@ -47,8 +53,9 @@ export function getModelPricing(modelName: string, provider: string): ModelPrice
     // gpt-5 catch-all, which would otherwise swallow every 5.x model.
     if (name.includes('gpt-5.6-terra')) return { input: 2, output: 12 };
     if (name.includes('gpt-5.6-luna')) return { input: 0.20, output: 1.20 };
-    // Sol cut 20% input / 33% output (verified 2026-09-15); was $5/$30.
-    if (name.includes('gpt-5.6')) return { input: 4, output: 20 }; // sol + bare alias
+    // Sol: $5/$30 list price (OpenAI pricing page, 2026-12-04). The $4/$20 quoted from 2026-09-15 was a promotion
+    // ("through at least 2026-11-21"), over by 2026-12-04.
+    if (name.includes('gpt-5.6')) return { input: 5, output: 30 }; // sol + bare alias
     if (name.includes('gpt-5.5')) return { input: 5, output: 30 };
     if (name.includes('gpt-5.4')) return { input: 2.5, output: 15 };
     if (name.includes('gpt-5.3')) return { input: 1.75, output: 14 };

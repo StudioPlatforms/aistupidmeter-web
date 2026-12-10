@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
+import { subscriptionRequired } from '@/lib/gate-api';
 
 import { backendUrlFor } from '@/lib/proxy-path';
 import { clientIp } from '@/lib/ip-rate-limit';
@@ -44,6 +45,10 @@ async function forwardRequest(
       { status: 401 }
     );
   }
+
+  // Paid-only: the router is the product, so a walled account gets none of it (lib/gate-api.ts).
+  const wall = subscriptionRequired(session);
+  if (wall) return wall;
 
   const internalToken = process.env.ROUTER_INTERNAL_TOKEN;
   if (!internalToken) {

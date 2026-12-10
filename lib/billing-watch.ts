@@ -59,6 +59,8 @@ import {
 } from '@/lib/email-service';
 import { finishInterrupted, hasNotice, once, recentNotices, withNotices, type NoticeKind, type WatchAction } from '@/lib/billing-notices';
 import { activatePaidStart, finishRefund } from '@/lib/paid-start';
+import { awaitsPayment, purgeStaleSignups } from '@/lib/pending-signup';
+import { keepsFreePlan } from '@/lib/account-access';
 import { END_COMMENT, MAX_PAYMENT_ATTEMPTS, endBillingNow, isUnpaid, removeSavedPaymentMethods, voidOpenInvoices } from '@/lib/billing-end';
 
 // The log's helpers live in lib/billing-notices.ts (shared with lib/paid-start.ts); these names
@@ -134,10 +136,11 @@ export function notifyPaymentFailed(
       kind: 'payment_failed', userId: user.id, email: user.email, ref: invoice.id,
       detail: `${money(invoice.amountDue)} due${invoice.nextAttemptAt ? `, next attempt ${invoice.nextAttemptAt.slice(0, 10)}` : ', no retry scheduled'}`,
     },
-    () => sendPaymentFailedEmail(user.email, {
+    async () => sendPaymentFailedEmail(user.email, {
       planLabel: customerPlanLabel(user.plan),
       amount: money(invoice.amountDue),
       nextAttempt: invoice.nextAttemptAt ? longDate(invoice.nextAttemptAt) : null,
+      keepsFree: await keepsFreePlan(user.id),
     }),
     dryRun,
   );
@@ -147,7 +150,7 @@ export function notifyPaymentFailed(
 export function notifyCancelledUnpaid(user: { id: number; email: string }, subscriptionId: string, plan: Plan, dryRun = false) {
   return once(
     { kind: 'cancelled_unpaid', userId: user.id, email: user.email, ref: subscriptionId, detail: `${PLANS[plan].label} cancelled for non-payment; emailed` },
-    () => sendSubscriptionCancelledUnpaidEmail(user.email, { planLabel: customerPlanLabel(plan) }),
+    async () => sendSubscriptionCancelledUnpaidEmail(user.email, { planLabel: customerPlanLabel(plan), keepsFree: await keepsFreePlan(user.id) }),
     dryRun,
   );
 }
@@ -193,7 +196,7 @@ export async function notifyCancelledNow(user: { id: number; email: string }, su
   if (!cancelEmailsOn()) return null;
   return once(
     { kind: 'cancel_confirmed', userId: user.id, email: user.email, ref: subscriptionId, detail: `${customerPlanLabel(plan)} cancelled with a payment owed; ended at once; emailed` },
-    () => sendCancelledNowEmail(user.email, { planLabel: customerPlanLabel(plan) }),
+    async () => sendCancelledNowEmail(user.email, { planLabel: customerPlanLabel(plan), keepsFree: await keepsFreePlan(user.id) }),
     dryRun,
   );
 }
@@ -203,7 +206,7 @@ export async function notifySubscriptionEnded(user: { id: number; email: string 
   if (!cancelEmailsOn()) return null;
   return once(
     { kind: 'ended_confirmed', userId: user.id, email: user.email, ref: subscriptionId, detail: `${customerPlanLabel(plan)} ended; emailed` },
-    () => sendSubscriptionEndedEmail(user.email, { planLabel: customerPlanLabel(plan) }),
+    async () => sendSubscriptionEndedEmail(user.email, { planLabel: customerPlanLabel(plan), keepsFree: await keepsFreePlan(user.id) }),
     dryRun,
   );
 }
@@ -221,6 +224,42 @@ async function openInvoice(id: string): Promise<{ id: string; amountDue: number;
 
 export async function runBillingWatch({ dryRun = false } = {}): Promise<{ at: string; dryRun: boolean; actions: WatchAction[] }> {
   const snap = await stripeSnapshot(true);
+  const actions: WatchAction[] = [];
+  const push = (a: WatchAction | null) => { if (a) actions.push(a); };
+
+  // 0. A sign-up that paid before it had an account (2026-12-09; lib/pending-signup.ts): its
+  // subscription is active and paid and names the account number reserved for it. The buyer's
+  // return or a webhook event normally opens the account within seconds; if both went missing,
+  // it is opened here, by the same activation, before the accounts are read, so every rule below
+  // sees an ordinary account. Only a number a sign-up is still waiting on: a deleted account's
+  // subscription has none, and stays rule 8's.
+  // Sign-ups nobody came back to in 30 days go (lib/pending-signup.ts; the privacy page says so).
+  // Never one a payment could still arrive for: opening a checkout counts as use, and a Checkout
+  // Session lives one day.
+  if (!dryRun) {
+    try { purgeStaleSignups(); } catch (err) { console.error('[billing-watch] old sign-ups not removed:', err instanceof Error ? err.message : err); }
+  }
+  for (const s of snap.subscriptions) {
+    if (!s.paidStart || s.status !== 'active' || !s.metaUserId || !awaitsPayment(s.metaUserId)) continue;
+    const a: Omit<WatchAction, 'done'> = {
+      kind: 'granted_late', userId: null, email: s.customerEmail, ref: s.id,
+      detail: `A sign-up paid for ${s.plan ?? 'a plan'} and its account ${s.metaUserId} was never opened; opening it`,
+    };
+    if (dryRun) { push({ ...a, done: false }); continue; }
+    try {
+      const res = await activatePaidStart(s.metaUserId, await stripe.subscriptions.retrieve(s.id));
+      if (res.skipped) push({ ...a, done: false, error: res.skipped });
+      // Recorded once, with the account it now has, so the dashboard's billing log shows it.
+      else push(await once(
+        { ...a, userId: s.metaUserId, detail: `Account ${s.metaUserId} opened by the watch: its sign-up had paid for ${s.plan ?? 'a plan'} and neither the buyer's return nor the webhook had opened it` },
+        async () => {},
+        false,
+      ));
+    } catch (err) {
+      push({ ...a, done: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  }
+
   const accounts = withNotices(db => db.prepare(`
     SELECT id, email, role, stripe_customer_id, stripe_subscription_id, subscription_tier,
            trial_ends_at, subscription_canceled_at, subscription_ends_at
@@ -237,8 +276,6 @@ export async function runBillingWatch({ dryRun = false } = {}): Promise<{ at: st
   const subs = snap.subscriptions.map(s => ({ s, owner: ownerOf(s) })).filter(x => !x.owner || !isInternal(x.owner));
   const subById = new Map(snap.subscriptions.map(s => [s.id, s]));
   const now = Date.now();
-  const actions: WatchAction[] = [];
-  const push = (a: WatchAction | null) => { if (a) actions.push(a); };
 
   // 8 to 10 end billing at once (lib/billing-end.ts). They run first: a subscription ended here is
   // not a duplicate to weigh (rule 1) and is not sent the failed-payment warning (rule 2). Each is

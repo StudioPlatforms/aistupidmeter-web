@@ -14,6 +14,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
+import { toSubscribeIfWalled } from '@/lib/walled-client';
 
 interface WatchlistState {
   ready: boolean;
@@ -79,6 +80,8 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
           });
       const d = await res.json();
       if (d?.success) return null;
+      // A walled account (no plan yet) is taken to the plans; the star rolls back below meanwhile.
+      toSubscribeIfWalled(d);
 
       setTracked(prev => {
         const next = new Set(prev);

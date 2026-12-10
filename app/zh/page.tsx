@@ -105,8 +105,6 @@ export default async function ZhPage() {
   const hasBoards = !!data.boards;
   const stamp = data.asOf ? zhStamp(data.asOf) : null;
   const coldDays = data.models.flatMap((m) => m.detectors).find((d) => d.kind !== 'none')?.coldStart ?? 10;
-  const FREE = PLANS.free;
-
   const flaggedAll = data.models.filter((m) => m.onBoard && m.flagged);
   const verdict = !hasBoards || counts.onBoard === 0
     ? '榜单数据暂时无法读取；每个模型仍按固定时间表重测，最新情况见完整排行榜。'
@@ -159,7 +157,7 @@ export default async function ZhPage() {
     },
     {
       q: '模型降智时能收到提醒吗？',
-      a: `可以。免费账户可以关注 ${FREE.watchedModels} 个模型：被关注模型的编码分数比一周前低 5 分时发邮件，每周还有一份变化摘要。无需信用卡。`,
+      a: `可以。订阅方案包含关注列表：Pro 最多可关注 ${PLANS.pro.watchedModels} 个模型，被关注模型的编码分数比一周前低 5 分时发邮件，每周还有一份变化摘要。`,
     },
   ];
 
@@ -170,8 +168,8 @@ export default async function ZhPage() {
     faqLd(faq),
   ]);
 
-  const watchSub = `免费关注 ${FREE.watchedModels} 个模型 · 编码分数比一周前低 5 分时发邮件`;
-  const boardSub = `免费账户 · 24 小时、7 天和 ${FREE.historyDays} 天视图 · 无需信用卡`;
+  const watchSub = `最多关注 ${PLANS.pro.watchedModels} 个模型 · 编码分数比一周前低 5 分时发邮件`;
+  const boardSub = `每月 $${PLANS.pro.priceMonthly} 起 · 全部分类排行 · 即时更新的最新测试`;
 
   return (
     <>
@@ -202,7 +200,7 @@ export default async function ZhPage() {
         final={(
           <RdFinal
             title={zh('关注你在用的模型')}
-            lead={zh(`免费账户：24 小时、7 天和 ${FREE.historyDays} 天的全部排行，关注 ${FREE.watchedModels} 个模型并接收邮件提醒，每月 ${FREE.routerRequestsPerMonth.toLocaleString('en-US')} 次智能路由请求和一个数据 API 密钥。无需信用卡。`)}
+            lead={zh(`每月 $${PLANS.pro.priceMonthly} 起：全部分类排行与即时更新的最新测试，关注 ${PLANS.pro.watchedModels} 个模型并接收邮件提醒，每月 ${PLANS.pro.routerRequestsPerMonth.toLocaleString('en-US')} 次智能路由请求，以及一个数据 API 密钥。`)}
             actions={(
               <div lang="zh-Hans">
                 <CtaRow>

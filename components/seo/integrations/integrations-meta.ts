@@ -19,4 +19,4 @@ export const HUB_KEYWORDS = [
   ...INTEGRATIONS.flatMap((i) => [i.name, ...(i.aliases ?? [])].map((t) => `${t} AI router`)),
 ];
 
-export const HUB_LEAD = `The router is an OpenAI-compatible endpoint, so any tool that lets you set a base URL works with it. Every guide below uses the same three values: the base URL, your aism_ key and a routing mode as the model. Your own provider keys, zero token markup, and ${n(PLANS.free.routerRequestsPerMonth)} routed requests a month on the Free plan.`;
+export const HUB_LEAD = `The router is an OpenAI-compatible endpoint, so any tool that lets you set a base URL works with it. Every guide below uses the same three values: the base URL, your aism_ key and a routing mode as the model. Your own provider keys, zero token markup, and routed requests counted by your plan.`;

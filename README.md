@@ -21,7 +21,7 @@ drift reporting, the provider status page, the Smart Router dashboard and the pu
   `/v1/messages` passthrough and `/v1/embeddings`) on your own provider keys, with 14 `auto-*`
   routing modes driven by the benchmark results and zero markup on tokens.
 - **Data API.** A keyed JSON API for rankings, degradation alerts, drift signatures and provider
-  reliability, with a free tier.
+  reliability; a key comes with every plan.
 - **Plans.** Free, Pro, Developer and Teams, with Enterprise by arrangement; every price and limit is rendered from
   `lib/entitlements.ts`, never typed into copy.
 

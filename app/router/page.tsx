@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { wallPath } from '@/lib/account-gate';
 import { auth } from '@/auth';
 import { getLandingSnapshot } from '@/components/landing/data';
 import RouterLanding, { ROUTER_DESCRIPTION, ROUTER_KEYWORDS, ROUTER_PATH, ROUTER_TITLE } from '@/components/seo/router/RouterLanding';
@@ -36,6 +38,11 @@ export function generateMetadata(): Metadata {
 
 export default async function RouterPage() {
   const session = await auth().catch(() => null);
-  if (session?.user) return <RouterDashboard />;
+  if (session?.user) {
+    // A new regular account that has not subscribed yet is held at the Subscribe wall, not given
+    // the router dashboard (owner, 2026-11-26). Provider members are not gated and pass through.
+    if ((session.user as any).gated) redirect(wallPath(session.user as any));
+    return <RouterDashboard />;
+  }
   return <RouterLanding snapshot={await getLandingSnapshot()} />;
 }

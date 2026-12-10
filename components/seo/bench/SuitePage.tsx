@@ -26,7 +26,7 @@ import '@/styles/seo.css';
  * /methodology publishes (bench-config.ts).
  *
  * The page explains the method and names no model. The only figures read at render time are the
- * suites' task and attempt counts, from the price snapshot, and the free plan's numbers from the
+ * suites' task and attempt counts, from the price snapshot, and the plan numbers from the
  * plan table. ISR, no auth(), cookies() or headers().
  */
 
@@ -85,7 +85,7 @@ export default async function SuitePage({ suite }: { suite: SuiteKey }): Promise
   const cta = (x: string) => `bench-${suite}-${x}`;
   const boardHref = `/leaderboard#${s.board}`;
   const alias = suite === 'tooling' ? best.routerAlt : undefined;
-  const routerSub = `model: ${best.routerModel} · your own provider keys · ${freeRequests} requests a month free`;
+  const routerSub = `model: ${best.routerModel} · your own provider keys · zero markup on tokens`;
 
   const ld = graphLd([
     breadcrumbLd([{ name: 'Home', path: '/' }, { name: HUB.label, path: HUB.path }, { name: s.label, path: s.path }]),
@@ -118,7 +118,7 @@ export default async function SuitePage({ suite }: { suite: SuiteKey }): Promise
         final={(
           <RdFinal
             title={`Route on the ${label} board`}
-            lead={`One OpenAI-compatible endpoint, your own provider keys and zero markup on tokens. Free includes ${freeRequests} routed requests a month. No card.`}
+            lead={`One OpenAI-compatible endpoint, your own provider keys and zero markup on tokens.`}
             actions={(
               <CtaRow>
                 <RouterCta cta={cta('final-router')} sub={`model: ${best.routerModel} · your own provider keys · zero markup on tokens`} />
@@ -187,7 +187,7 @@ export default async function SuitePage({ suite }: { suite: SuiteKey }): Promise
             <p>
               Set <code>model</code> to <code>{best.routerModel}</code> on the Smart Router’s OpenAI-compatible endpoint and each request goes to {best.routerDesc}.
               {alias && <> <code>{alias.model}</code> is {alias.desc}.</>}
-              {' '}The router reads the same board and re-decides as it moves; routing is drift-aware by default, uses your own provider keys and adds zero markup on tokens. Free includes {freeRequests} routed requests a month.
+              {' '}The router reads the same board and re-decides as it moves; routing is drift-aware by default, uses your own provider keys and adds zero markup on tokens.
             </p>
             <p>Every auto-* mode is described in the <Link href="/router/docs#strategies">router documentation</Link>.</p>
           </RdProse>

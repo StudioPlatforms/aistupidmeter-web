@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
+import { subscriptionRequired } from '@/lib/gate-api';
 
 import { backendUrlFor } from '@/lib/proxy-path';
 const API_URL = process.env.API_INTERNAL_URL || 'http://127.0.0.1:4000';
@@ -36,6 +37,11 @@ async function proxy(request: NextRequest, path: string[], method: string) {
   const session = await auth();
   if (!isPublic && !session?.user?.id) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  // Paid-only: running the tests is for accounts with a plan (lib/gate-api.ts). The public aggregate stays public.
+  if (!isPublic) {
+    const wall = subscriptionRequired(session);
+    if (wall) return wall;
   }
 
   const internalToken = process.env.ROUTER_INTERNAL_TOKEN;

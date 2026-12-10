@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import AccountShell from '@/components/AccountShell';
+import { requireActivated } from '@/lib/require-activation';
 import TeamClient from './TeamClient';
 
 export const metadata: Metadata = {
@@ -17,7 +18,9 @@ export const metadata: Metadata = {
  */
 export const dynamic = 'force-dynamic';
 
-export default function TeamPage() {
+export default async function TeamPage() {
+  // A walled account (no plan yet) is sent to the plans; an invited member is never walled.
+  await requireActivated();
   return (
     <AccountShell>
       <TeamClient />

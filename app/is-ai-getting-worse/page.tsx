@@ -149,8 +149,8 @@ export default async function IsAiGettingWorsePage(): Promise<React.JSX.Element>
             lead={FREE_TIER}
             actions={(
               <CtaRow>
-                <WatchCta cta="worse-hub-final-watch" label="Watch the models you use →" sub={`${cap(numWord(FREE.watchedModels))} models free · ${ALERT_RULE}`} />
-                <RouterCta ghost cta="worse-hub-final-router" label="Route around a model that drifts →" sub={`The Smart Router is drift-aware by default, on your own provider keys · ${n(FREE.routerRequestsPerMonth)} requests a month free`} />
+                <WatchCta cta="worse-hub-final-watch" label="Watch the models you use →" sub={`Up to ${PLANS.pro.watchedModels} tracked models · ${ALERT_RULE}`} />
+                <RouterCta ghost cta="worse-hub-final-router" label="Route around a model that drifts →" sub={`The Smart Router is drift-aware by default, on your own provider keys · zero token markup`} />
               </CtaRow>
             )}
           />
@@ -230,7 +230,7 @@ export default async function IsAiGettingWorsePage(): Promise<React.JSX.Element>
             </ol>
             <p>Or run our tests on your own keys: Test Your Keys uses the same scoring code as the published runs, so your numbers and the boards are comparable.</p>
           </RdProse>
-          <SignupCta next="/router/test-keys" cta="worse-hub-check-testkeys" label="Run the tests with your own keys →" sub="Free account · your own API keys · the same scoring code as our published runs" />
+          <SignupCta next="/router/test-keys" cta="worse-hub-check-testkeys" label="Run the tests with your own keys →" sub="Your own API keys · the same scoring code as our published runs" />
         </RdSection>
 
         <RdSection id="faq" n={num('faq')} title="Questions people ask">

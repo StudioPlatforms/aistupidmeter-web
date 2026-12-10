@@ -35,7 +35,7 @@ export default function OpenRouterPartnershipPage() {
       kicker="Partnership proposal for OpenRouter"
       title="AI Stupid Level Router"
       accent="on OpenRouter"
-      lead={<>Our engine picks the model and the reasoning effort for each request from live benchmark measurements. OpenRouter serves the chosen model and bills it at that model’s normal rate. The router itself is free to use.</>}
+      lead={<>Our engine picks the model and the reasoning effort for each request from live benchmark measurements. OpenRouter serves the chosen model and bills it at that model’s normal rate; the routing decision adds no per-token cost, and commercial terms are open for discussion.</>}
       actions={(
         <>
           <a className="lp-btn lp-btn-primary lp-btn-lg" href={`mailto:${EMAIL}`}>Email us <span className="lp-ar" aria-hidden="true">→</span></a>
@@ -68,8 +68,8 @@ export default function OpenRouterPartnershipPage() {
           <p>
             We propose offering AI Stupid Level’s routing decisions on OpenRouter as a router model, the way Auto Router and
             Jev Router are offered today. For each request, our engine picks the model and the reasoning effort from live
-            benchmark measurements. OpenRouter serves the chosen model and bills it at that model’s normal rate. The router
-            itself is free to use.
+            benchmark measurements. OpenRouter serves the chosen model and bills it at that model’s normal rate; the routing
+            decision adds no per-token cost, and commercial terms are open for discussion.
           </p>
         </RdProse>
       </RdSection>
@@ -121,7 +121,7 @@ export default function OpenRouterPartnershipPage() {
             <li>A 30-minute call to agree the shape of the integration.</li>
             <li>An evaluation on your agent-task set, the way Jev Router was compared with Auto Router.</li>
             <li>We build the decision endpoint to your format, in about one to two weeks once the format is agreed.</li>
-            <li>Launch as a free router listing, credited “Routing by AI Stupid Level” with a link to the live rankings. Commercial terms are open for discussion.</li>
+            <li>Launch as a router listing, credited “Routing by AI Stupid Level” with a link to the live rankings. Commercial terms are open for discussion.</li>
           </ol>
         </RdProse>
       </RdSection>

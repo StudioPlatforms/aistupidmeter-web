@@ -17,6 +17,9 @@ import '@/styles/studio-keys.css';
 /** The router key dialog: a provider key first when the account has none, then the name, then the key. */
 type CreateStep = 'provider' | 'name' | 'created';
 
+/** What a tool's "Base URL" field takes. */
+const BASE_URL = 'https://aistupidlevel.info/v1';
+
 const SNIPPETS = [
   {
     label: 'Python',
@@ -358,6 +361,9 @@ export default function RouterKeysPage() {
   const activeKeysCount = keys.filter(k => !k.revoked).length;
   // The request in "Try it": JSON-quoted, and safe inside the shell's single quotes.
   const tryModel = JSON.stringify(endpointsOnly ? (epExample ?? 'ep/<prefix>/<model>') : 'auto').replace(/'/g, "'\\''");
+  // The model name for a tool's settings: a routing mode, or the account's own endpoint model
+  // when that is all its keys reach (null until one is known).
+  const toolModel = endpointsOnly ? epExample : 'auto-coding';
   const revokedCount = keys.filter(k => k.revoked).length;
   const workspace = (session?.user as any)?.workspace;
 
@@ -554,7 +560,7 @@ export default function RouterKeysPage() {
                     on the page people land on first, rather than in a doc nobody opens. */}
                 <Note title="Looking for the other kind of key?">
                   SR keys <strong>run inference</strong> and can spend money. If you just want to{' '}
-                  <strong>read benchmark data</strong> — rankings, drift, degradation alerts — that is a separate, free,
+                  <strong>read benchmark data</strong> — rankings, drift, degradation alerts — that is a separate,
                   read-only <Link href="/account/data-keys">Data API key</Link> (<code className="st-ic">asl_live_…</code>).
                   Deliberately separate, so a leaked read key can never touch your provider accounts.
                 </Note>
@@ -696,7 +702,7 @@ export default function RouterKeysPage() {
         <Modal
           open={showCreateModal}
           onClose={closeCreate}
-          size="narrow"
+          size={step === 'created' ? undefined : 'narrow'}
           title={step === 'provider' ? 'First, add a provider key' : step === 'created' ? 'Your router key' : 'Create new SR API key'}
           sub={step === 'provider'
             ? 'The router sends your requests to models with your own provider key, and the provider bills you directly. Add one, then name your router key.'
@@ -786,7 +792,7 @@ export default function RouterKeysPage() {
           )}
 
           {step === 'created' && createdKey && (
-            <div className="sk-about">
+            <div className="sk-about sk-created">
               <Note tone="good" title="Key created">Copy it now and keep it somewhere safe, such as a password manager or your app&rsquo;s environment variables: we can&rsquo;t show it again once you close this dialog.</Note>
               <div className="sk-secret-field">
                 <span className="st-field-label" id="sk-new-key-label">Your API key</span>
@@ -794,6 +800,51 @@ export default function RouterKeysPage() {
                   <code>{createdKey}</code>
                   <CopyButton text={createdKey} />
                 </div>
+              </div>
+              {/* The three values every OpenAI-compatible tool asks for. A tool's own pre-filled model
+                  name is the usual slip: it names one model, so nothing is routed. */}
+              <div className="sk-setup">
+                <span className="st-field-label">Use it in your tool</span>
+                <p className="st-hint">
+                  A tool with an &ldquo;OpenAI Compatible&rdquo; provider, such as Cline, Roo Code, Zoo Code, Kilo Code or Open WebUI,
+                  asks for three values:
+                </p>
+                <dl className="sk-setup-rows">
+                  <div>
+                    <dt>Base URL</dt>
+                    <dd><code>{BASE_URL}</code></dd>
+                    <CopyButton text={BASE_URL} />
+                  </div>
+                  <div>
+                    <dt>API key</dt>
+                    <dd>The key above</dd>
+                    <CopyButton text={createdKey} />
+                  </div>
+                  <div>
+                    <dt>Model</dt>
+                    {toolModel ? (
+                      <>
+                        <dd>
+                          <code>{toolModel}</code>
+                          {!endpointsOnly && <>, or <code>auto</code> to follow your Routing Preferences</>}
+                        </dd>
+                        <CopyButton text={toolModel} />
+                      </>
+                    ) : (
+                      <dd>One of your endpoint model ids: they are under Provider keys, Your endpoints</dd>
+                    )}
+                  </div>
+                </dl>
+                <p className="sk-setup-tip">
+                  Replace a model name the tool filled in by itself, such as <code className="st-ic">gpt-4o</code>: a named model
+                  skips routing, and the request goes to that model only, with your key for its provider.
+                </p>
+                <p className="sk-setup-tip">
+                  Step by step for each tool:{' '}
+                  <a href="/router/integrations" target="_blank" rel="noopener">set-up guides</a>
+                  {' '}and the <a href="/router/docs" target="_blank" rel="noopener">API reference</a>.
+                  Both open in a new tab, so this key stays on screen.
+                </p>
               </div>
               <div className="sk-secret-field">
                 <span className="st-field-label">Try it</span>

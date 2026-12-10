@@ -38,7 +38,7 @@ const pct = (u: number): string => `${Number.isInteger(u) ? u : u.toFixed(1)}%`;
 export const CADENCE = 'coding every four hours, reasoning and tool use daily, with an hourly canary probe';
 export const OPENNESS = 'The methodology is public — every weight, statistical test and drift constant. The test tasks are private, so no lab can train on them.';
 export const DRIFT_METHOD = 'Page-Hinkley change-point detection (a CUSUM-family test) run per suite on each model’s daily median, constants published: δ 0.01; λ 0.30 for coding and reasoning, λ 0.50 held for three consecutive daily runs for tool use; detectors run on daily medians and are armed after ten days on the current test version, so a real shift is confirmed over days, not hours. An hourly canary of two fixed probes catches sharp drops with Welch’s t-test (12-point fall, p < 0.01).';
-export const FREE_TIER = `Free account: every ranking over 24 hours, 7 days and ${FREE.historyDays} days, a ${FREE.watchedModels}-model watchlist with email alerts, ${n(FREE.routerRequestsPerMonth)} routed requests a month and a Data API key. No card.`;
+export const FREE_TIER = `From $${PLANS.pro.priceMonthly}/mo: every category ranking with the newest run as it lands, a ${PLANS.pro.watchedModels}-model watchlist with email alerts, ${n(PLANS.pro.routerRequestsPerMonth)} routed requests a month and a Data API key.`;
 export const ALERT_RULE = 'an email when a watched model’s coding score falls five points below a week earlier, and a weekly summary of what moved';
 
 const STATE_TEXT: Record<ProviderStatus['status'], string> = { operational: 'Answering', degraded: 'Slow', down: 'Not answering', unmeasured: 'Not measured' };
@@ -249,8 +249,8 @@ export default async function WorsePage({ vendor: key }: { vendor: WorseVendorKe
             lead={FREE_TIER}
             actions={(
               <CtaRow>
-                <WatchCta cta={`worse-${key}-final-watch`} label={`Watch a ${family} model →`} sub={`${cap(numWord(FREE.watchedModels))} models free · ${ALERT_RULE}`} />
-                <RouterCta ghost cta={`worse-${key}-final-router`} label="Route around a model that drifts →" sub={`The Smart Router is drift-aware by default, on your own provider keys · ${n(FREE.routerRequestsPerMonth)} requests a month free`} />
+                <WatchCta cta={`worse-${key}-final-watch`} label={`Watch a ${family} model →`} sub={`Up to ${PLANS.pro.watchedModels} tracked models · ${ALERT_RULE}`} />
+                <RouterCta ghost cta={`worse-${key}-final-router`} label="Route around a model that drifts →" sub={`The Smart Router is drift-aware by default, on your own provider keys · zero token markup`} />
               </CtaRow>
             )}
           />
@@ -336,8 +336,8 @@ export default async function WorsePage({ vendor: key }: { vendor: WorseVendorKe
             </p>
           </RdProse>
           <CtaRow>
-            <WatchCta cta={`worse-${key}-next-watch`} label={`Watch a ${family} model →`} sub={`${cap(numWord(FREE.watchedModels))} models free · ${ALERT_RULE}`} />
-            <RouterCta ghost cta={`worse-${key}-next-router`} label="Route around a model that drifts →" sub={`The Smart Router routes around a model that drifts · ${n(FREE.routerRequestsPerMonth)} requests a month free · no card`} />
+            <WatchCta cta={`worse-${key}-next-watch`} label={`Watch a ${family} model →`} sub={`Up to ${PLANS.pro.watchedModels} tracked models · ${ALERT_RULE}`} />
+            <RouterCta ghost cta={`worse-${key}-next-router`} label="Route around a model that drifts →" sub={`The Smart Router routes around a model that drifts · zero token markup`} />
           </CtaRow>
           <RdProse>
             <p>

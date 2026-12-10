@@ -56,7 +56,7 @@ export default function AccountMenu() {
     return (
       <span className="sb-auth">
         <a className="sb-quiet" href="/auth/signin" onClick={navClick(() => router.push('/auth/signin'))}>Sign in</a>
-        <a className="sb-cta" href="/auth/signup" onClick={navClick(() => router.push('/auth/signup'))}>Sign up free</a>
+        <a className="sb-cta" href="/auth/signup" onClick={navClick(() => router.push('/auth/signup'))}>Sign up</a>
       </span>
     );
   }

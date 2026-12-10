@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pane, Stats, Stat, Tag } from '@/components/studio';
 import { isUnlimited } from '@/lib/entitlements';
 import type { AdminAccount, AdminOverview } from '@/lib/admin-types';
-import { AccountCell, EmptyRow, ExternalLink, StatusPill } from './bits';
+import { AccountCell, EmptyRow, ExternalLink, Fold, Mark, StatusPill } from './bits';
 import { ChartPane, DayColumns } from './AdminCharts';
-import { ago, compact, day, fullDate, num, pct, planLabel, stripeUrl, METHOD_LABEL } from './format';
+import { ago, compact, day, fullDate, num, pct, planLabel, stamp, stripeUrl, wallLabel, METHOD_LABEL } from './format';
+import type { Plan } from '@/lib/entitlements';
 
 function AccountsTable({ rows, data, empty }: { rows: AdminAccount[]; data: AdminOverview; empty: string }) {
   const router = useMemo(() => new Map(data.router.users.map(u => [u.userId, u])), [data]);
@@ -27,6 +28,8 @@ function AccountsTable({ rows, data, empty }: { rows: AdminAccount[]; data: Admi
               : a.status === 'cancelled' && a.endsAt ? `Access ends ${day(a.endsAt)}`
               : a.status === 'complimentary' && a.endsAt ? `Until ${day(a.endsAt)}`
               : a.lastPaymentAt ? `Last paid ${day(a.lastPaymentAt)}` : '';
+            // Held at the pay wall: on no plan, so never shown as Free.
+            const wall = wallLabel(a);
             return (
               <tr key={a.id}>
                 <td>
@@ -41,10 +44,11 @@ function AccountsTable({ rows, data, empty }: { rows: AdminAccount[]; data: Admi
                 </td>
                 <td className="is-num" title={fullDate(a.createdAt)}>{ago(a.createdAt)}</td>
                 <td className="ad-hide-sm is-dim">{METHOD_LABEL[a.method] ?? a.method}</td>
-                <td title={statusNote || undefined}>
+                <td title={wall ? wall.note : statusNote || undefined}>
                   <div className="ad-plan">
-                    <span>{planLabel(a.plan)}</span>
-                    {a.plan !== 'free' && <StatusPill status={a.status} />}
+                    {wall
+                      ? <><span>No plan yet</span><Tag tone="warn">{wall.tag}</Tag></>
+                      : <><span>{planLabel(a.plan)}</span>{a.plan !== 'free' && <StatusPill status={a.status} />}</>}
                   </div>
                 </td>
                 <td className="is-num ad-hide-md">
@@ -60,6 +64,54 @@ function AccountsTable({ rows, data, empty }: { rows: AdminAccount[]; data: Admi
         </tbody>
       </table>
     </div>
+  );
+}
+
+/**
+ * People who started signing up and have not paid. From 9 December 2026 a regular sign-up has no
+ * account until its first payment, so these are not accounts: one line says how many, and the list
+ * stays folded. Before that day each of them became an account straight away, listed as "No plan yet".
+ */
+function UnfinishedSignups({ data }: { data: AdminOverview }) {
+  const u = data.accounts.unfinished;
+  if (!u) return null;
+  const none = u.month === 0 && u.recent.length === 0;
+  return (
+    <Pane
+      title="Started signing up, not paid"
+      sub="A sign-up has no account until its first payment. These people chose a plan, or pressed Continue with Google, and have not paid yet. They are not accounts, and each is removed 30 days after it was last used."
+      ruled flush
+    >
+      <div className="ad-o-pad">
+        {none
+          ? <p className="ad-o-p"><Mark level="ok" /> Nobody is part-way through signing up.</p>
+          : (
+            <p className="ad-o-p">
+              <b>{num(u.week)}</b> in the last 7 days, <b>{num(u.month)}</b> in the last 30.{' '}
+              {u.month > 0 && <>{num(u.reachedPayment)} of the {num(u.month)} opened Stripe&apos;s payment page and left without paying; the other {num(u.month - u.reachedPayment)} left at the plans.</>}
+            </p>
+          )}
+      </div>
+      {u.recent.length > 0 && (
+        <div className="ad-o-folds">
+          <Fold summary={<>Who they are <span className="ad-o-count">the newest {num(u.recent.length)}</span></>}>
+            <ul className="ad-o-rows is-stack">
+              {u.recent.map(s => (
+                <li key={s.id}>
+                  <span><b>{s.email}</b> · {METHOD_LABEL[s.via] ?? s.via} · started {stamp(s.startedAt)}</span>
+                  <span className="ad-o-err">
+                    {s.plan ? `Chose ${planLabel(s.plan as Plan)}${s.interval === 'annual' ? ', yearly' : s.interval === 'monthly' ? ', monthly' : ''}. ` : 'Chose no plan. '}
+                    {s.checkouts > 0
+                      ? `Opened the payment page ${s.checkouts === 1 ? 'once' : `${num(s.checkouts)} times`}, last ${stamp(s.lastCheckoutAt)}.`
+                      : 'Did not open the payment page.'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Fold>
+        </div>
+      )}
+    </Pane>
   );
 }
 
@@ -93,7 +145,7 @@ export default function AccountsTab({ data }: { data: AdminOverview }) {
   }, [q]);
 
   const dates = a.signupsDaily.map(d => d.date);
-  const series = [{ key: 'n', label: 'Sign-ups', color: 'var(--ad-c1)' }];
+  const series = [{ key: 'n', label: 'New accounts', color: 'var(--ad-c1)' }];
   const methodTotal = a.methods.reduce((n, m) => n + m.count, 0);
 
   return (
@@ -127,8 +179,8 @@ export default function AccountsTab({ data }: { data: AdminOverview }) {
       </Pane>
 
       <div className="st-split">
-        <ChartPane title="Sign-ups" sub={`New accounts per day: ${num(a.month)} in the last 30 days`} dates={dates} series={series} values={[a.signupsDaily.map(d => d.count)]}>
-          <DayColumns dates={dates} series={series} values={[a.signupsDaily.map(d => d.count)]} unit="sign-ups" />
+        <ChartPane title="New accounts" sub={`Accounts opened per day: ${num(a.month)} in the last 30 days`} dates={dates} series={series} values={[a.signupsDaily.map(d => d.count)]}>
+          <DayColumns dates={dates} series={series} values={[a.signupsDaily.map(d => d.count)]} unit="accounts" />
         </ChartPane>
 
         <Pane title="How people sign in" ruled flush delay={0.06}>
@@ -168,7 +220,9 @@ export default function AccountsTab({ data }: { data: AdminOverview }) {
         </div>
       </Pane>
 
-      <Pane title="Newest accounts" sub="The 15 most recent sign-ups." ruled flush>
+      <UnfinishedSignups data={data} />
+
+      <Pane title="Newest accounts" sub="The 15 most recent accounts. One marked “No plan yet” signed up between 26 November and 9 December, when an account was made before its payment, or had a plan that ended." ruled flush>
         <AccountsTable rows={a.recent} data={data} empty="No accounts yet." />
       </Pane>
     </>

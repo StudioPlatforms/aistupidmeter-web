@@ -5,7 +5,7 @@ import { CtaRow, LeaderboardCta, RouterCta } from '@/components/seo/Cta';
 import JsonLd from '@/components/seo/JsonLd';
 import { Faq, type FaqItem } from '@/components/seo/pair/Faq';
 import {
-  FREE_ROUTER, KEY_CIPHER, MAX_FALLBACKS, MODE_COUNT, PAID_ROUTER, ROUTER_APP_ID, ROUTER_BASE_URL, listJoin,
+  KEY_CIPHER, MAX_FALLBACKS, MODE_COUNT, PAID_ROUTER, ROUTER_APP_ID, ROUTER_BASE_URL, listJoin,
 } from '@/components/seo/routers/routers-data';
 import {
   BYOK_SAMPLE, KEY_REST_BASE_S, KEY_REST_MAX_S, ROUTING_PUBLISHED_ISO, exploreLinks, relatedGuides,
@@ -69,7 +69,7 @@ export default function ByokLlmRouterPage(): React.JSX.Element {
     },
     {
       q: 'Does the router mark up tokens or charge a fee on my own keys?',
-      a: `No. Requests go out with your own keys and each provider bills you at its own list price. The router adds nothing per token and takes no percentage of your spend, at any volume. Plans count routed requests instead. Free includes ${FREE_ROUTER}. ${PAID_ROUTER}. [Plans and prices](/pricing).`,
+      a: `No. Requests go out with your own keys and each provider bills you at its own list price. The router adds nothing per token and takes no percentage of your spend, at any volume. Plans count routed requests instead. ${PAID_ROUTER}. [Plans and prices](/pricing).`,
     },
     {
       q: 'Which providers can I bring a key for?',
@@ -127,7 +127,7 @@ export default function ByokLlmRouterPage(): React.JSX.Element {
         final={(
           <RdFinal
             title="Your keys, your bill, one endpoint"
-            lead={`Free includes ${FREE_ROUTER}.`}
+            lead="Your own provider keys, zero token markup, on every provider and every mode."
             actions={(
               <CtaRow>
                 <RouterCta cta="byok-llm-router-final-key" />
@@ -179,7 +179,7 @@ export default function ByokLlmRouterPage(): React.JSX.Element {
         >
           <RdRows rows={[
             ['Tokens: your provider', 'Every token is billed by the provider that answered, on your account, at its list price. The router adds nothing per token and takes no share of your spend.'],
-            ['Routing: your plan', `Plans count routed requests. Free includes ${FREE_ROUTER}. ${PAID_ROUTER}.`],
+            ['Routing: your plan', `Plans count routed requests. ${PAID_ROUTER}.`],
             ['What counts as a request', 'A request counts when it succeeds. One that fails on every model is not counted, a request a model refuses is not counted, and neither are sandbox requests or token counting on the Anthropic endpoint.'],
           ]} />
         </RdSection>
@@ -229,7 +229,7 @@ export default function ByokLlmRouterPage(): React.JSX.Element {
           title="Start with your own keys"
         >
           <RdRows rows={[
-            ['1. Add your provider keys', 'Create a free account and add a key for each provider you use.'],
+            ['1. Add your provider keys', 'Sign up and add a key for each provider you use.'],
             ['2. Create a router key', 'One aism_ key reaches every provider you connected and every mode. It goes wherever your code expects an OpenAI key.'],
             ['3. Change the base URL', <>Point the client at <code>{ROUTER_BASE_URL}</code> and send a mode such as <code>auto-best</code>, or a model id, as the model.</>],
           ]} />

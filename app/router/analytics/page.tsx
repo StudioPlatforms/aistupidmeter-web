@@ -11,6 +11,7 @@ import { analyticsCsv, analyticsJson } from '@/lib/recent-requests';
 import { PageHead, Pane, Stats, Stat, CountUp, Loader, Empty, Note, ProviderMark, useModelNames, PROVIDER_LABEL } from '@/components/studio';
 import { RequestLogRows, hasRankedOn } from '@/components/router/RecentRequests';
 import { useReducedMotion } from '@/components/landing/util';
+import { SAVINGS_BASELINE, SAVINGS_BASELINE_SHORT, savingsView } from '@/lib/router-savings';
 import '@/styles/studio-insights.css';
 
 type Range = '7d' | '30d' | '90d';
@@ -241,9 +242,10 @@ export default function RouterAnalyticsPage() {
 
   const o = overview.overview;
   const totalCost = num(o.totalCost);
-  const savings = costSavings ? num(costSavings.savings) : 0;
-  const actualCost = costSavings ? num(costSavings.actualCost) : 0;
-  const worstCost = costSavings ? num(costSavings.worstCaseCost) : 0;
+  // Routed requests against the top-scoring model each could have used; null while the API does not carry it.
+  const sv = savingsView(costSavings);
+  const compareTop = sv ? Math.max(sv.actual, sv.comparison) : 0;
+  const barWidth = (v: number) => `${compareTop > 0 ? Math.min(100, (v / compareTop) * 100) : 0}%`;
   const { points, active } = series;
   const reqValues = points.map(p => p.requests);
   const costValues = points.map(p => p.cost);
@@ -279,7 +281,7 @@ export default function RouterAnalyticsPage() {
             <Stat value={<CountUp value={o.totalRequests} />} label="Total requests"
               sub={`${o.successfulRequests.toLocaleString()} successful`} />
             <Stat value={<CountUp value={totalCost} format={moneyFor(totalCost)} />} label="Total cost"
-              sub={costSavings ? `Saved ${money(savings)}` : undefined} />
+              sub={sv && sv.saved > 0 ? `Saved ${money(sv.saved)} on routed requests` : undefined} />
             {/* With no requests the API reports 0.00, which would read as "everything failed". */}
             <Stat value={o.totalRequests > 0 ? <CountUp value={num(o.successRate)} format={n => `${n.toFixed(2)}%`} /> : '—'} label="Success rate"
               sub={o.totalRequests > 0 ? `${o.successfulRequests.toLocaleString()} of ${o.totalRequests.toLocaleString()}` : 'No requests yet'} />
@@ -287,21 +289,39 @@ export default function RouterAnalyticsPage() {
               sub={`${tokens(o.totalTokensIn)} in · ${tokens(o.totalTokensOut)} out`} />
           </Stats>
 
-          {costSavings && savings > 0 && (
-            <Pane tone="accent" title={`You've saved ${money(savings)}`}
-              sub={`That's ${num(costSavings.savingsPercentage).toFixed(2)}% less than using the most expensive model.`}>
-              <div className="sa-compare">
-                <div className="sa-compare-row">
-                  <span>Your cost</span>
-                  <div className="sa-bar" aria-hidden="true"><i style={{ width: `${worstCost > 0 ? Math.min(100, (actualCost / worstCost) * 100) : 0}%` }} /></div>
-                  <b>{money(actualCost)}</b>
+          {sv && (sv.requests > 0 || sv.notCounted.length > 0) && (
+            <Pane tone={sv.saved > 0 ? 'accent' : undefined}
+              title={sv.requests === 0 ? 'Savings: nothing to compare yet' : sv.saved > 0 ? `You've saved ${money(sv.saved)}` : 'No saving on your routed requests so far'}
+              sub={sv.requests === 0
+                ? `The comparison is recorded for each request the router routes${sv.since ? `, from ${sv.since}` : ''}; none has come in since.`
+                : sv.saved > 0
+                  ? `That's ${sv.pct.toFixed(2)}% less than the same tokens would have cost on ${SAVINGS_BASELINE}.`
+                  : `They cost ${money(sv.actual)}; the same tokens on ${SAVINGS_BASELINE} would have cost ${money(sv.comparison)}.`}>
+              {sv.requests > 0 && (
+                <div className="sa-compare">
+                  <div className="sa-compare-row">
+                    <span>Your cost</span>
+                    <div className="sa-bar" aria-hidden="true"><i style={{ width: barWidth(sv.actual) }} /></div>
+                    <b>{money(sv.actual)}</b>
+                  </div>
+                  <div className="sa-compare-row">
+                    <span>{SAVINGS_BASELINE_SHORT}</span>
+                    <div className="sa-bar is-muted" aria-hidden="true"><i style={{ width: barWidth(sv.comparison) }} /></div>
+                    <b>{money(sv.comparison)}</b>
+                  </div>
                 </div>
-                <div className="sa-compare-row">
-                  <span>Without router</span>
-                  <div className="sa-bar is-muted" aria-hidden="true"><i style={{ width: '100%' }} /></div>
-                  <b>{money(worstCost)}</b>
-                </div>
-              </div>
+              )}
+              <p className="st-text sa-how">
+                {sv.requests > 0 && <>Counted: {sv.requests.toLocaleString()} request{sv.requests === 1 ? '' : 's'} the router routed{sv.since ? ` since ${sv.since}` : ''}. </>}
+                Each routed request is compared with the best-scoring model your provider keys and preferences allowed for it, on the
+                benchmark it was ranked on: the same tokens at that model&apos;s list price, with its cache price for cached input.
+              </p>
+              {(sv.comparedWith.length > 0 || sv.notCounted.length > 0) && (
+                <p className="st-text sa-how">
+                  {sv.comparedWith.length > 0 && <>Compared with: {sv.comparedWith.map(c => `${c.model} (${c.requests.toLocaleString()})`).join(', ')}. </>}
+                  {sv.notCounted.length > 0 && <>Not counted: {sv.notCounted.join('; ')}.</>}
+                </p>
+              )}
             </Pane>
           )}
 

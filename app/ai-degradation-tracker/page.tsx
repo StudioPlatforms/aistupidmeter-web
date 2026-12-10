@@ -114,7 +114,7 @@ export default async function AiDegradationTrackerPage(): Promise<React.JSX.Elem
     },
     {
       q: 'Can I get an email when a model I use degrades?',
-      a: `Yes. A free account includes a watchlist of ${numWord(FREE.watchedModels)} models with ${ALERT_RULE}.`,
+      a: `Yes. A plan includes a watchlist with ${ALERT_RULE}.`,
     },
     {
       q: 'How often is each model tested?',
@@ -173,7 +173,7 @@ export default async function AiDegradationTrackerPage(): Promise<React.JSX.Elem
             lead={FREE_TIER}
             actions={(
               <CtaRow className="is-stack">
-                <WatchCta cta="tracker-final-watch" label="Watch the models you use →" sub={`${cap(numWord(FREE.watchedModels))} models free · ${ALERT_RULE}`} />
+                <WatchCta cta="tracker-final-watch" label="Watch the models you use →" sub={`Up to ${PLANS.pro.watchedModels} tracked models · ${ALERT_RULE}`} />
                 <div className="seo-cta">
                   <Link className="lp-btn lp-btn-ghost" href="/ai-drift-detection" data-cta="tracker-final-method">How AI drift detection works</Link>
                 </div>
