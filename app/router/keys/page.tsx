@@ -229,9 +229,12 @@ export default function RouterKeysPage() {
   const [modelChanges, setModelChanges] = useState(true);
   const nameField = useRef<HTMLInputElement>(null);
 
+  // Keyed on the signed-in user, not on the session object: the session is read again every time the tab comes back
+  // into view, and a new object for the same user must not reload the page (its panes blinked out and back).
+  const userId = session?.user?.id;
   useEffect(() => {
-    if (status === 'authenticated' && session?.user?.id) {
-      apiClient.setUserId(session.user.id);
+    if (status === 'authenticated' && userId) {
+      apiClient.setUserId(userId);
       fetchKeys();
       apiClient.getAvailableModels().then(r => setLineup((r.models || []).map(m => ({ name: m.name, provider: m.provider })))).catch(() => setLineup([]));
       modelChangesServed().then(setModelChanges);
@@ -239,7 +242,7 @@ export default function RouterKeysPage() {
       setError('User authentication required');
       setLoading(false);
     }
-  }, [status, session]);
+  }, [status, userId]);
 
   // ?create=1 (the provider keys page's "Create your router key") opens the dialog.
   useEffect(() => {

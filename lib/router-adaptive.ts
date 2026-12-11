@@ -1,4 +1,4 @@
-import type { ModelSwitching, PreviewConversation, PreviewDetails, RecentRequest, StrategyScope, TieBreak, UserPreferences } from './api-client';
+import type { KeysSent, ModelSwitching, PreviewConversation, PreviewDetails, RecentRequest, StrategyScope, TieBreak, UserPreferences } from './api-client';
 
 /**
  * Router release A2 on the web (adaptive-routing plan §5.1–5.5, §7.5; owner decisions D11–D14, D23, D28): Match each
@@ -142,13 +142,173 @@ export const SCOPE = {
   ],
 } as const;
 
+/* ── Who decides the strategy: what each key sends (API R19) ─────────────────────────────────────────── */
+
 /**
- * The scope's inline note: ≥ 20 routed requests in the last 7 days, none sent as `auto`, while the scope is
- * "Requests sent as auto". null otherwise, and when the API names no mode.
+ * A tool chooses a strategy too, by the name it puts in `model`: `auto` follows this page, a mode such as
+ * `auto-cheapest` is its own strategy unless the scope is Every routed request, and a model id is not ranked at all.
+ * The page says which of these each key does (GET /router/preferences/keys-sent), where the strategy is chosen, so a
+ * choice made in a tool is visible here and nobody changes a strategy that their tool overrides.
  */
-export function scopeNote(scope: StrategyScope, routed: AdaptiveFacts['routedLast7d']): string | null {
-  if (scope !== 'auto' || !routed || routed.routed < 20 || routed.sentAsAuto !== 0 || !routed.topMode) return null;
-  return `Your requests in the last 7 days named \`${routed.topMode}\`, so this strategy was not used for them.`;
+export const SENT = {
+  label: 'What your keys send',
+  window: 'last 7 days',
+  /** The three things a key's requests can do with the strategy chosen on this page, each said once over its rows. */
+  groups: {
+    own: {
+      title: 'Not following this page',
+      note: 'These requests name their own mode, so the strategy selected below is not used for them, and a change here does not reach them. To change that, choose Every routed request above, or set the tool’s model to `auto`.',
+    },
+    page: { title: 'Following this page', note: 'These requests use the strategy selected below.' },
+    model: { title: 'Sent to a named model', note: 'These requests go straight to the model they name. No strategy applies.' },
+  },
+  /** After a mode's name while the scope is Every routed request. */
+  modeUnused: 'the mode it names is not used while this page applies to every routed request',
+  moreNames: (n: number) => `and ${n} other name${n === 1 ? '' : 's'}`,
+  moreKeys: (n: number) => `and ${n} more key${n === 1 ? '' : 's'}`,
+  /** The preview's first question, asked when a key has sent a mode. */
+  sentAs: 'This request is sent as',
+  sentAsHint: 'The name your tool puts in `model`.',
+  sendsThis: (keys: string[]) => (keys.length ? ` · ${namesList(keys)} send${keys.length === 1 ? 's' : ''} this` : ''),
+} as const;
+
+/** "Key_01", "Key_01 and App", "Key_01 and 2 more keys". */
+export function namesList(keys: string[]): string {
+  if (keys.length <= 1) return keys[0] ?? '';
+  return keys.length === 2 ? `${keys[0]} and ${keys[1]}` : `${keys[0]} and ${keys.length - 1} more keys`;
+}
+
+/** One name one key sent, with what it means under the page's (unsaved) scope and selection. */
+export interface SentRow {
+  keyId: number;
+  key: string;
+  /** The name sent in `model`. */
+  name: string;
+  kind: 'auto' | 'mode' | 'model';
+  /** own: a mode, while the scope is Requests sent as auto (the request chose). page: the page's strategy. model: a model id. */
+  group: 'own' | 'page' | 'model';
+  /** The requests chose their own strategy (group own). */
+  own: boolean;
+  /** The strategy in force for these requests: the mode's own, the page's, or null for a model id. */
+  strategy: string | null;
+  /** group own: the name of the strategy the mode stands for ("Lowest list price"). */
+  uses: string | null;
+  /** A mode that is not used, because the scope is Every routed request. */
+  modeUnused: boolean;
+  requests: number;
+  answeredBy: string | null;
+}
+
+const sentKindOf = (kind: string): SentRow['kind'] => (kind === 'auto' || kind === 'mode' ? kind : 'model');
+
+/**
+ * Every name every listed key sent, in the API's order (most recently used key first, its most used name first).
+ * `selected` is the strategy chosen on the page, `strategyName` a strategy's card name.
+ */
+export function sentRows(sent: KeysSent | null | undefined, scope: StrategyScope, selected: string, strategyName: (id: string) => string): SentRow[] {
+  const out: SentRow[] = [];
+  for (const k of sent?.keys ?? []) {
+    for (const n of k.sent ?? []) {
+      const kind = sentKindOf(n.kind);
+      const own = kind === 'mode' && scope !== 'all' && str(n.strategy);
+      out.push({
+        keyId: k.keyId, key: k.keyName, name: n.model, kind, own,
+        group: kind === 'model' ? 'model' : own ? 'own' : 'page',
+        strategy: kind === 'model' ? null : own ? (n.strategy as string) : selected,
+        uses: own ? strategyName(n.strategy as string) : null,
+        modeUnused: kind === 'mode' && !own,
+        requests: n.requests, answeredBy: n.answeredBy ?? null,
+      });
+    }
+  }
+  return out;
+}
+
+/** The rows by what they do with the page's strategy, the ones it does not reach first; empty groups are left out. */
+export function sentGroups(rows: SentRow[]): Array<{ id: SentRow['group']; title: string; note: string; rows: SentRow[] }> {
+  return (['own', 'page', 'model'] as const)
+    .map(id => ({ id, title: SENT.groups[id].title, note: SENT.groups[id].note, rows: rows.filter(r => r.group === id) }))
+    .filter(g => g.rows.length > 0);
+}
+
+/**
+ * Strategy id → the keys that choose it themselves, by naming its mode ("Key_01 sends this" on its card). Keys that
+ * follow the page are not listed: they use whatever is selected.
+ */
+export function ownChoices(rows: SentRow[]): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const r of rows) {
+    if (!r.own || !r.strategy) continue;
+    const list = (out[r.strategy] ??= []);
+    if (!list.includes(r.key)) list.push(r.key);
+  }
+  return out;
+}
+
+/** "Key_01 sends this" / "Key_01 and App send this". */
+export const sendThis = (keys: string[]): string => `${namesList(keys)} send${keys.length === 1 ? 's' : ''} this`;
+
+/**
+ * The names the preview can be sent as: `auto` first, then each mode a key sent, the most recently sent first, with
+ * the keys that send it and the strategy it names. Empty when no key sent a mode: the question is not asked then.
+ */
+export function sentAsOptions(sent: KeysSent | null | undefined): Array<{ value: string; name: string; strategy: string | null; keys: string[] }> {
+  const modes = new Map<string, { strategy: string | null; keys: string[]; lastAt: string }>();
+  const auto: string[] = [];
+  for (const k of sent?.keys ?? []) {
+    for (const n of k.sent ?? []) {
+      if (n.kind === 'auto') { if (!auto.includes(k.keyName)) auto.push(k.keyName); continue; }
+      if (n.kind !== 'mode' || !str(n.strategy)) continue;
+      const m = modes.get(n.model) ?? { strategy: n.strategy, keys: [], lastAt: '' };
+      if (!m.keys.includes(k.keyName)) m.keys.push(k.keyName);
+      if (String(n.lastAt) > m.lastAt) m.lastAt = String(n.lastAt);
+      modes.set(n.model, m);
+    }
+  }
+  if (!modes.size) return [];
+  return [
+    { value: '', name: 'auto', strategy: null, keys: auto },
+    ...[...modes.entries()].sort((a, b) => b[1].lastAt.localeCompare(a[1].lastAt) || a[0].localeCompare(b[0])).map(([value, m]) => ({ value, name: value, strategy: m.strategy, keys: m.keys })),
+  ];
+}
+
+/** What the preview starts as: the name sent most recently by any key when that is a mode, else `auto` (''). */
+export function defaultSentAs(sent: KeysSent | null | undefined): string {
+  let best: { model: string; kind: string; lastAt: string } | null = null;
+  for (const k of sent?.keys ?? []) {
+    for (const n of k.sent ?? []) {
+      if (n.kind !== 'auto' && n.kind !== 'mode') continue;
+      if (!best || String(n.lastAt) > best.lastAt) best = { model: n.model, kind: n.kind, lastAt: String(n.lastAt) };
+    }
+  }
+  return best && best.kind === 'mode' ? best.model : '';
+}
+
+/**
+ * What the preview says of a request sent under a mode's name (API R19: details.sentAs and strategySource): the
+ * request's own mode routed it, or the page's strategy did because the scope is Every routed request. Nothing when
+ * it was sent as `auto`, when the API did not echo the name, or when the mode is the strategy selected on the page.
+ */
+export function sentAsResult(
+  d: Pick<PreviewDetails, 'sentAs' | 'strategySource'> | null | undefined,
+  ctx: { named: string | null; selected: string },
+  strategyName: (id: string) => string,
+): ConversationResult | null {
+  if (!d || !str(d.sentAs) || d.sentAs === 'auto' || !str(ctx.named)) return null;
+  if (d.strategySource === 'request') {
+    if (ctx.named === ctx.selected) return null;
+    return {
+      headline: `Routed by ${strategyName(ctx.named)}, the mode this request names`,
+      detail: `The strategy selected on this page, ${strategyName(ctx.selected)}, applies to requests sent as \`auto\`. To make this page decide for this request too, choose Every routed request under Routing strategy.`,
+    };
+  }
+  if (d.strategySource === 'preferences') {
+    return {
+      headline: `Routed by this page’s strategy, ${strategyName(ctx.selected)}`,
+      detail: `This request names \`${d.sentAs}\`, but this page applies to every routed request, so the mode it names is not used.`,
+    };
+  }
+  return null;
 }
 
 export const SWITCHING = {
@@ -209,15 +369,28 @@ export const ROUTER_SCORE_V2 = 'Router score: weighted mean of recent results, n
 
 /* ── The preview's sample request and its results ─────────────────────────────────────────────────────── */
 
+/**
+ * The preview's sample request, said as a short story: "This request is part of an ongoing conversation. Its last
+ * answer came from GLM-5.3. It now sends a tool's result." The turn is asked only where it changes the outcome (At each
+ * new message): One model per conversation keeps the model either way, and At every request re-checks both.
+ */
 export const SAMPLE = {
   hasTools: 'It offers tools',
   toolNames: 'Tool names',
   toolNamesHint: 'e.g. read_file, write_to_file, execute_command',
-  conversation: 'Continue a conversation on',
-  conversationNone: 'None',
-  turnKind: 'Last message is',
-  turnNew: 'A new message',
-  turnTool: 'A tool result',
+  kind: 'This request is part of',
+  kindNew: 'A new conversation',
+  kindOngoing: 'An ongoing conversation',
+  kindHint: 'Choose An ongoing conversation to see what Model switching does with a conversation that is already under way.',
+  conversation: 'Its last answer came from',
+  conversationHint: 'Pick a model other than your first choice to see whether the conversation stays with it or moves.',
+  notUsable: 'not usable with these settings',
+  turnKind: 'It now sends',
+  turnNew: 'Your next message',
+  turnTool: 'A tool’s result',
+  turnNewHint: 'You wrote something new.',
+  turnToolHint: 'An agent in the middle of a task sends back what a tool returned, such as a file it read or a command’s output.',
+  chainLabel: 'A new conversation goes to',
 } as const;
 
 /** The tool names typed in the sample box, as the API takes them: at most 64 names of at most 100 characters. */
@@ -264,16 +437,46 @@ export function matchedLine(d: Pick<PreviewDetails, 'requestKind' | 'matchPhrase
   return `This request reads as ${reads}, so it is ranked on the ${BENCHMARK_WORD[d.benchmark]} benchmark.`;
 }
 
+/** What the preview's sample conversation does with this request: where it goes, and why in one or two sentences. */
+export interface ConversationResult {
+  /** "This request stays on GLM-5.3" / "This request moves to GPT-6.1 Sol". */
+  headline: string;
+  /** The reason; null when the API gave none and the page has no rule of its own settings to state. */
+  detail: string | null;
+}
+
 /**
- * "In this conversation: …" for a previewed request that continues a conversation (plan §5.2; review W2): the API's own
- * reason clause (`sentence`), which is exact for every cause; "stays on {from}" for a conversation that stays and has no
- * clause; nothing for a new conversation. `why` is a code and is never shown, and the page adds no claim of its own.
+ * The preview's answer for a request that continues a conversation (plan §5.2; review W2), from the API's facts.
+ * The headline is where the request goes (`to`: the conversation's model for a keep, the model moved to otherwise).
+ * The reason is the API's own clause (`sentence`), exact for every cause, shown as it is. A conversation that simply
+ * stays carries no clause, so the page states the rule of the setting it sent: the model is also the first choice
+ * (`same`), One model per conversation keeps it, or At each new message does not re-check a tool's result
+ * (`not_rechecked`). `why` is a code and is never shown; nothing is claimed for a cause the page does not know.
+ * null for a new conversation.
  */
-export function conversationLine(c: PreviewConversation | null | undefined, nameOf: (model: string) => string): string | null {
-  if (!c || c.event === 'new') return null;
-  if (str(c.sentence)) return `In this conversation: ${c.sentence.trim()}`;
-  if (c.event === 'stayed' && str(c.from)) return `In this conversation: stays on ${nameOf(c.from)}`;
-  return null;
+export function conversationResult(
+  c: PreviewConversation | null | undefined,
+  ctx: { mode: ModelSwitching; turnKind: 'new_message' | 'tool_result'; firstChoice: string | null },
+  nameOf: (model: string) => string,
+): ConversationResult | null {
+  if (!c || c.event === 'new' || !str(c.from)) return null;
+  const clause = str(c.sentence) ? c.sentence.trim() : null;
+  if (c.event === 'switched' || c.event === 'moved') {
+    return str(c.to) && c.to !== c.from ? { headline: `This request moves to ${nameOf(c.to)}`, detail: clause } : null;
+  }
+  if (c.event !== 'stayed' && c.event !== 'kept' && c.event !== 'kept_cost') return null;
+  const headline = `This request stays on ${nameOf(c.from)}`;
+  if (clause || c.event !== 'stayed') return { headline, detail: clause };
+  // `firstChoice` is null where a new conversation has no single first choice to name (a traffic split, an own endpoint first).
+  if (c.why === 'same') return { headline, detail: str(ctx.firstChoice) ? 'It is also the first choice for a new conversation.' : null };
+  if (c.why === 'not_rechecked' && ctx.mode === 'conversation') {
+    const elsewhere = str(ctx.firstChoice) && ctx.firstChoice !== c.from ? ` A new conversation would start on ${nameOf(ctx.firstChoice)}.` : '';
+    return { headline, detail: `Model switching is set to One model per conversation, so a conversation keeps the model that answered it while you can still use that model.${elsewhere}` };
+  }
+  if (c.why === 'not_rechecked' && ctx.mode === 'message' && ctx.turnKind === 'tool_result') {
+    return { headline, detail: 'A tool’s result continues a step that is under way, so the model is not checked again. At each new message checks it when you send your next message.' };
+  }
+  return { headline, detail: null };
 }
 
 /* ── Recent requests (/router, /router/analytics): Ranked on, and Kept / Switched (plan §7.5) ─────────── */

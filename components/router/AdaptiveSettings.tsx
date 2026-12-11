@@ -3,7 +3,7 @@ import Pane from '@/components/studio/Pane';
 import { Tag } from '@/components/studio/Bits';
 import type { ModelSwitching, StrategyScope, TieBreak } from '@/lib/api-client';
 import {
-  MATCH, OWN_BENCHMARK, SAMPLE, SCOPE, SWITCHING, capLabel, capOptions, costExampleLine, switchingOptions, type AdaptiveFacts,
+  MATCH, OWN_BENCHMARK, SAMPLE, SCOPE, SENT, SWITCHING, capLabel, capOptions, costExampleLine, sentGroups, switchingOptions, type AdaptiveFacts, type SentRow,
 } from '@/lib/router-adaptive';
 
 /**
@@ -50,9 +50,23 @@ export function MatchBlock({ on, strategy, scope, tieBreak, onChange }: {
   );
 }
 
-/** Apply this strategy to: requests sent as `auto`, or every routed request. */
-export function ScopeControl({ value, note, onChange }: { value: StrategyScope; note: string | null; onChange: (v: StrategyScope) => void }) {
+/**
+ * Apply this strategy to: requests sent as `auto`, or every routed request. Under it, what the account's keys sent in
+ * the last 7 days, grouped by what that does with the strategy chosen on the page (`rows`, lib/router-adaptive
+ * sentRows and sentGroups): the requests the selection does not reach first, then those that follow it, then those
+ * sent to a named model. A tool that names its own mode is said here, where the strategy is picked.
+ */
+export function ScopeControl({ value, rows = [], more, nameOf, onChange }: {
+  value: StrategyScope; onChange: (v: StrategyScope) => void;
+  rows?: SentRow[];
+  /** Names and keys the API counted but did not list. */
+  more?: { names: number; keys: number };
+  /** A model id as its display name (for "answered mostly by"). */
+  nameOf?: (model: string) => string;
+}) {
   const current = SCOPE.options.find(o => o.id === value) ?? SCOPE.options[0];
+  const groups = sentGroups(rows);
+  const rest = [more?.names ? SENT.moreNames(more.names) : '', more?.keys ? SENT.moreKeys(more.keys) : ''].filter(Boolean).join(', ').replace(/, and /, ' and ');
   return (
     <div className="sr-scope">
       <p className="st-label" id="sr-scope-l">{SCOPE.label}</p>
@@ -62,7 +76,32 @@ export function ScopeControl({ value, note, onChange }: { value: StrategyScope; 
         ))}
       </div>
       <p className="st-hint"><Rich text={current.desc} /></p>
-      {note && <p className="sr-note-line"><Rich text={note} /></p>}
+      {groups.length > 0 && (
+        <div className="sr-sent" aria-live="polite">
+          <p className="st-label"><span>{SENT.label}</span><span>{SENT.window}</span></p>
+          {groups.map(g => (
+            <div key={g.id} className={`sr-sent-group is-${g.id}`}>
+              <b className="sr-sent-t">{g.title}</b>
+              <ul>
+                {g.rows.map(r => (
+                  <li key={`${r.keyId}:${r.name}`} className="sr-sent-row">
+                    <span className="sr-sent-what">
+                      <b>{r.key}</b> sends <code className="st-ic">{r.name}</code>{r.uses && <>: uses <b>{r.uses}</b></>}
+                    </span>
+                    <small>
+                      {r.requests.toLocaleString()} request{r.requests === 1 ? '' : 's'}
+                      {r.own && r.answeredBy ? `, answered mostly by ${nameOf ? nameOf(r.answeredBy) : r.answeredBy}` : ''}
+                      {r.modeUnused ? ` · ${SENT.modeUnused}` : ''}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+              <p className="sr-sent-note"><Rich text={g.note} /></p>
+            </div>
+          ))}
+          {rest && <p className="sr-sent-more">{rest.charAt(0).toUpperCase() + rest.slice(1)}.</p>}
+        </div>
+      )}
     </div>
   );
 }
@@ -114,18 +153,51 @@ export interface SampleState {
   toolNames: string;
   conversationModel: string;
   turnKind: 'new_message' | 'tool_result';
+  /** The name the sample request carries in `model`: '' for `auto`, or a mode one of the account's keys sent. */
+  sentAs?: string;
 }
 export const SAMPLE_EMPTY: SampleState = { hasTools: false, toolNames: '', conversationModel: '', turnKind: 'new_message' };
 
 /**
- * The preview's sample request beyond its prompt: whether it offers tools and their names (what Match each request
- * reads), and the conversation it continues with its last message (what Model switching re-checks).
+ * The preview's first question, asked only when one of the account's keys sent a mode in the last 7 days (`options`,
+ * lib/router-adaptive sentAsOptions): which name the request carries, `auto` or that mode, so the preview shows where
+ * that tool's request really goes.
  */
-export function SampleInputs({ value, onChange, showMatch, showConversation, models, nameOf }: {
+export function SentAsInput({ value, options, onChange }: {
+  value: string; options: Array<{ value: string; name: string; keys: string[] }>; onChange: (v: string) => void;
+}) {
+  if (!options.length) return null;
+  // A name chosen earlier that no key sends any more stays listed, so the box never shows a blank.
+  const listed = options.some(o => o.value === value) ? options : [...options, { value, name: value, keys: [] }];
+  return (
+    <div className="st-field sr-sample-sent">
+      <label className="st-field-label" htmlFor="rp-sent">{SENT.sentAs}</label>
+      <select id="rp-sent" className="st-select" value={value} onChange={e => onChange(e.target.value)}>
+        {listed.map(o => <option key={o.value} value={o.value}>{o.name}{SENT.sendsThis(o.keys)}</option>)}
+      </select>
+      <p className="st-hint"><Rich text={SENT.sentAsHint} /></p>
+    </div>
+  );
+}
+
+/**
+ * The preview's sample request beyond its prompt: whether it offers tools and their names (what Match each request
+ * reads), and the conversation it continues (what Model switching acts on).
+ *
+ * The conversation is asked in plain steps: a new conversation or an ongoing one; for an ongoing one, the model that
+ * has been answering it (`models`: the ones the account can use now, best first; `firstChoice` is skipped for the
+ * default, so the first thing shown is a conversation on another model); and what it now sends, asked only where the
+ * answer depends on it (`switching` At each new message: the other two settings treat both turns alike).
+ */
+export function SampleInputs({ value, onChange, showMatch, showConversation, models, nameOf, switching = 'conversation', firstChoice = null }: {
   value: SampleState; onChange: (v: SampleState) => void; showMatch: boolean; showConversation: boolean;
-  models: string[]; nameOf: (model: string) => string;
+  models: string[]; nameOf: (model: string) => string; switching?: ModelSwitching; firstChoice?: string | null;
 }) {
   const set = (patch: Partial<SampleState>) => onChange({ ...value, ...patch });
+  const ongoing = !!value.conversationModel;
+  const startOn = models.find(m => m !== firstChoice) ?? models[0] ?? '';
+  // A model picked earlier that these settings can no longer use stays listed, so the box never shows a blank.
+  const listed = ongoing && !models.includes(value.conversationModel) ? [...models, value.conversationModel] : models;
   return (
     <div className="sr-sample-more">
       {showMatch && (
@@ -146,19 +218,30 @@ export function SampleInputs({ value, onChange, showMatch, showConversation, mod
       {showConversation && (
         <div className="sr-sample-conv">
           <div className="st-field">
-            <label className="st-field-label" htmlFor="rp-conv">{SAMPLE.conversation}</label>
-            <select id="rp-conv" className="st-select" value={value.conversationModel} onChange={e => set({ conversationModel: e.target.value })}>
-              <option value="">{SAMPLE.conversationNone}</option>
-              {models.map(m => <option key={m} value={m}>{nameOf(m)}</option>)}
-            </select>
+            <span className="st-field-label" id="rp-kind-label">{SAMPLE.kind}</span>
+            <div className="st-seg sr-seg2" role="group" aria-labelledby="rp-kind-label">
+              <button type="button" aria-pressed={!ongoing} onClick={() => set({ conversationModel: '' })}>{SAMPLE.kindNew}</button>
+              <button type="button" aria-pressed={ongoing} disabled={!ongoing && !startOn} onClick={() => { if (!ongoing) set({ conversationModel: startOn }); }}>{SAMPLE.kindOngoing}</button>
+            </div>
+            {!ongoing && <p className="st-hint">{SAMPLE.kindHint}</p>}
           </div>
-          {value.conversationModel && (
+          {ongoing && (
             <div className="st-field">
-              <label className="st-field-label" htmlFor="rp-turn">{SAMPLE.turnKind}</label>
-              <select id="rp-turn" className="st-select" value={value.turnKind} onChange={e => set({ turnKind: e.target.value === 'tool_result' ? 'tool_result' : 'new_message' })}>
-                <option value="new_message">{SAMPLE.turnNew}</option>
-                <option value="tool_result">{SAMPLE.turnTool}</option>
+              <label className="st-field-label" htmlFor="rp-conv">{SAMPLE.conversation}</label>
+              <select id="rp-conv" className="st-select" value={value.conversationModel} onChange={e => set({ conversationModel: e.target.value })}>
+                {listed.map(m => <option key={m} value={m}>{nameOf(m)}{models.includes(m) ? '' : ` (${SAMPLE.notUsable})`}</option>)}
               </select>
+              <p className="st-hint">{SAMPLE.conversationHint}</p>
+            </div>
+          )}
+          {ongoing && switching === 'message' && (
+            <div className="st-field">
+              <span className="st-field-label" id="rp-turn-label">{SAMPLE.turnKind}</span>
+              <div className="st-seg sr-seg2" role="group" aria-labelledby="rp-turn-label">
+                <button type="button" aria-pressed={value.turnKind === 'new_message'} onClick={() => set({ turnKind: 'new_message' })}>{SAMPLE.turnNew}</button>
+                <button type="button" aria-pressed={value.turnKind === 'tool_result'} onClick={() => set({ turnKind: 'tool_result' })}>{SAMPLE.turnTool}</button>
+              </div>
+              <p className="st-hint">{value.turnKind === 'tool_result' ? SAMPLE.turnToolHint : SAMPLE.turnNewHint}</p>
             </div>
           )}
         </div>

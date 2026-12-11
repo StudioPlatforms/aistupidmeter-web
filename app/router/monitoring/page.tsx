@@ -7,9 +7,9 @@ import { useSearchParams } from 'next/navigation';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import RouterLayout from '@/components/RouterLayout';
 import SubscriptionGuard, { useCapability } from '@/components/SubscriptionGuard';
-import { apiClient } from '@/lib/api-client';
-import type { KeyActivity, KeySummary, BudgetAlert, PromptAuditEntry, EfficiencyMetrics, KeyCostBreakdown } from '@/lib/api-client';
-import { PageHead, Pane, Stats, Stat, CountUp, Loader, Empty, Note, Tag, Pill, useModelNames } from '@/components/studio';
+import { apiClient, ApiRequestError } from '@/lib/api-client';
+import type { KeyActivity, KeySummary, BudgetAlert, PromptAuditEntry, PromptDetail, EfficiencyMetrics, KeyCostBreakdown } from '@/lib/api-client';
+import { PageHead, Pane, Stats, Stat, CountUp, CopyButton, Loader, Empty, Modal, Note, Tag, Pill, useModelNames } from '@/components/studio';
 import { useReducedMotion } from '@/components/landing/util';
 import '@/styles/studio-insights.css';
 
@@ -134,6 +134,125 @@ function CostChart({ points, label }: { points: DayPoint[]; label: string }) {
   );
 }
 
+/**
+ * One logged prompt in full: the stored text with its request's facts. The list sends a prompt's first 200
+ * characters; this asks for the whole text when a row is opened. The prompt can be copied or deleted here.
+ * `onGone(id, deleted)`: the prompt left the log, deleted here (true) or found already gone (false).
+ */
+function PromptDialog({ entry, names, onClose, onGone }: {
+  entry: PromptAuditEntry | null;
+  names: Record<string, string>;
+  onClose: () => void;
+  onGone: (id: number, deleted: boolean) => void;
+}) {
+  const [detail, setDetail] = useState<PromptDetail | null>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'gone' | 'failed'>('loading');
+  const [attempt, setAttempt] = useState(0);
+  const [asking, setAsking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  const id = entry?.id ?? null;
+
+  useEffect(() => {
+    if (id === null) return;
+    let live = true;
+    setDetail(null);
+    setState('loading');
+    setAsking(false);
+    setDeleting(false);
+    setDeleteFailed(false);
+    apiClient.getPrompt(id)
+      .then(d => { if (live) { setDetail(d); setState('ready'); } })
+      .catch(err => { if (live) setState(err instanceof ApiRequestError && err.status === 404 ? 'gone' : 'failed'); });
+    return () => { live = false; };
+  }, [id, attempt]);
+
+  const remove = async () => {
+    if (id === null) return;
+    setDeleting(true);
+    setDeleteFailed(false);
+    try {
+      const res = await apiClient.deletePrompt(id);
+      if (res.success) { onGone(id, true); return; }
+      setDeleteFailed(true);
+    } catch {
+      setDeleteFailed(true);
+    }
+    setDeleting(false);
+  };
+
+  // A prompt found already gone leaves the list when the dialog closes.
+  const close = () => (state === 'gone' && id !== null ? onGone(id, false) : onClose());
+
+  const footer = state !== 'ready' ? (
+    <button type="button" className="st-btn" onClick={close}>Close</button>
+  ) : asking ? (
+    <>
+      <span className="sa-pfoot-ask" role="status">
+        {deleteFailed ? 'It could not be deleted. Please try again.' : 'Delete this prompt’s text for good?'}
+      </span>
+      <button type="button" className="st-btn" onClick={() => { setAsking(false); setDeleteFailed(false); }} disabled={deleting}>Cancel</button>
+      <button type="button" className="st-btn is-danger is-solid" onClick={remove} disabled={deleting}>{deleting ? 'Deleting…' : 'Delete'}</button>
+    </>
+  ) : (
+    <>
+      <button type="button" className="st-btn is-danger sa-pfoot-left" onClick={() => setAsking(true)}>Delete this prompt</button>
+      <button type="button" className="st-btn" onClick={close}>Close</button>
+    </>
+  );
+
+  return (
+    <Modal
+      open={!!entry}
+      onClose={close}
+      title="Logged prompt"
+      sub={entry ? `${entry.keyName} · ${new Date(entry.timestamp).toLocaleString()}` : undefined}
+      footer={footer}
+    >
+      {state === 'loading' && <Loader label="Loading the prompt" minHeight={180} />}
+      {state === 'gone' && (
+        <Note tone="warn" title="This prompt is no longer stored">
+          It was deleted, or it is now older than your plan’s history.
+        </Note>
+      )}
+      {state === 'failed' && (
+        <Note tone="bad" title="The prompt could not be loaded">
+          Please try again. <button type="button" className="st-link-inline sa-retry" onClick={() => setAttempt(n => n + 1)}>Retry</button>
+        </Note>
+      )}
+      {state === 'ready' && detail && (
+        <>
+          <dl className="sa-pfacts">
+            <div><dt>Model</dt><dd><ModelName id={detail.model} names={names} label={detail.providerLabel} /></dd></div>
+            <div><dt>Category</dt><dd><CategoryBadge category={detail.category} /></dd></div>
+            <div><dt>Cost</dt><dd>${detail.cost}</dd></div>
+            <div><dt>Request tokens</dt><dd>{detail.tokensIn.toLocaleString()} in · {detail.tokensOut.toLocaleString()} out</dd></div>
+            <div><dt>Key</dt><dd>{detail.keyName}{detail.department ? ` (${detail.department})` : ''}</dd></div>
+          </dl>
+          {detail.readable ? (
+            <div className="sa-pbox">
+              <div className="sa-pbox-head">
+                <span>{detail.characters.toLocaleString()} character{detail.characters === 1 ? '' : 's'}</span>
+                <CopyButton text={detail.prompt} />
+              </div>
+              {/* Focusable so the text scrolls from the keyboard. */}
+              <pre className="sa-pfull" tabIndex={0} aria-label="The stored prompt">{detail.prompt}</pre>
+            </div>
+          ) : (
+            <Note tone="warn" title="This prompt could not be read">Its stored text cannot be opened. You can still delete it.</Note>
+          )}
+          <p className="st-hint sa-pnote">
+            This is the request’s last message as it was stored: API keys, tokens, email addresses, phone numbers and other
+            strings that look like secrets were removed first. The log keeps this message only, not the earlier messages of
+            the conversation and not the model’s answer.
+            {detail.truncated ? ' This message was longer than 256 KB, so only its first 256 KB was stored.' : ''}
+          </p>
+        </>
+      )}
+    </Modal>
+  );
+}
+
 function MonitoringHead() {
   return <PageHead kicker="Smart Router" title="API monitoring" lead={LEAD} />;
 }
@@ -165,6 +284,14 @@ function MonitoringPageContent() {
   const [prompts, setPrompts] = useState<PromptAuditEntry[]>([]);
   const [promptCursor, setPromptCursor] = useState<string | null>(null);
   const [categories, setCategories] = useState<Array<{ category: string; count: number; percentage: string }>>([]);
+  // The prompt log's own key filter (null: every key), the prompt open in the dialog, and the delete-all question.
+  const [promptKeyId, setPromptKeyId] = useState<number | null>(null);
+  // Keys the listed prompts name that the account's key list does not carry (a revoked key's prompts stay stored).
+  const [loggedKeyNames, setLoggedKeyNames] = useState<Record<number, string>>({});
+  const [openPrompt, setOpenPrompt] = useState<PromptAuditEntry | null>(null);
+  const [purgeAsk, setPurgeAsk] = useState(false);
+  const [purging, setPurging] = useState(false);
+  const [promptNotice, setPromptNotice] = useState<{ tone: 'good' | 'bad'; text: string } | null>(null);
 
   // Budget state
   const [budgetStatus, setBudgetStatus] = useState<Array<any>>([]);
@@ -174,21 +301,29 @@ function MonitoringPageContent() {
   const [efficiency, setEfficiency] = useState<EfficiencyMetrics[]>([]);
 
   const access = useCapability('api-monitoring');
+  // Keyed on the signed-in user, not on the session object: the session is read again every time the tab comes back
+  // into view, and a new object for the same user must not reload the page (its panes blinked out and back).
+  const userId = session?.user?.id;
   useEffect(() => {
-    if (status === 'authenticated' && session?.user?.id && access.allowed) {
-      apiClient.setUserId(session.user.id);
+    if (status === 'authenticated' && userId && access.allowed) {
+      apiClient.setUserId(userId);
       loadInitialData();
     }
-  }, [status, session, access.allowed]);
+  }, [status, userId, access.allowed]);
 
   useEffect(() => {
     if (keys.length > 0) {
       if (tab === 'activity') loadActivity();
       if (tab === 'costs' && selectedKeyId) loadCosts();
-      if (tab === 'prompts') loadPrompts();
       if (tab === 'budgets') loadBudgets();
     }
   }, [tab, selectedKeyId, categoryFilter, costPeriod]);
+
+  // The prompt log does not wait for the key list: an account whose keys are all revoked can still read and delete
+  // what was stored with them.
+  useEffect(() => {
+    if (tab === 'prompts' && status === 'authenticated' && access.allowed) loadPrompts();
+  }, [tab, promptKeyId, status, access.allowed]);
 
   const loadInitialData = async () => {
     try {
@@ -243,16 +378,61 @@ function MonitoringPageContent() {
     } catch {}
   };
 
+  // The log lists every key's prompts unless its own filter names one (it used to follow the key picked on the
+  // other tabs, which this tab does not show).
   const loadPrompts = async () => {
     try {
       const [promptsRes, catsRes] = await Promise.all([
-        apiClient.getPromptAudit({ limit: 50, keyId: selectedKeyId || undefined }),
+        apiClient.getPromptAudit({ limit: 50, keyId: promptKeyId || undefined }),
         apiClient.getPromptCategories(),
       ]);
       setPrompts(promptsRes.prompts);
       setPromptCursor(promptsRes.nextCursor);
       setCategories(catsRes.categories);
+      rememberLoggedKeys(promptsRes.prompts);
     } catch {}
+  };
+
+  const rememberLoggedKeys = (rows: PromptAuditEntry[]) => {
+    setLoggedKeyNames(prev => {
+      const next = { ...prev };
+      for (const r of rows) next[r.keyId] = r.keyName;
+      return next;
+    });
+  };
+
+  const loadMorePrompts = async () => {
+    if (!promptCursor) return;
+    try {
+      const res = await apiClient.getPromptAudit({ before: promptCursor, limit: 50, keyId: promptKeyId || undefined });
+      setPrompts(prev => [...prev, ...res.prompts.filter(p => !prev.some(x => x.id === p.id))]);
+      setPromptCursor(res.nextCursor);
+      rememberLoggedKeys(res.prompts);
+    } catch {}
+  };
+
+  /** One prompt was deleted in the dialog (or found already gone): it leaves the list. */
+  const dropPrompt = (id: number, deleted: boolean) => {
+    setPrompts(prev => prev.filter(p => p.id !== id));
+    setOpenPrompt(null);
+    if (deleted) setPromptNotice({ tone: 'good', text: 'Prompt deleted.' });
+  };
+
+  /** Delete all: every logged prompt of the key the log is filtered to, or of every key. */
+  const handlePurgePrompts = async () => {
+    setPurging(true);
+    try {
+      const res = await apiClient.purgePrompts(promptKeyId ? { keyId: promptKeyId } : undefined);
+      setPurgeAsk(false);
+      setPromptNotice({ tone: 'good', text: `${res.purged.toLocaleString()} logged prompt${res.purged === 1 ? '' : 's'} deleted.` });
+      await loadPrompts();
+    } catch {
+      setPurgeAsk(false);
+      setPromptNotice({ tone: 'bad', text: 'The prompts could not be deleted. Please try again.' });
+      await loadPrompts();
+    } finally {
+      setPurging(false);
+    }
   };
 
   const loadBudgets = async () => {
@@ -304,6 +484,11 @@ function MonitoringPageContent() {
   }
 
   // The activity and cost views are per key: with no key there is nothing to select or show.
+  // The keys the Prompt log can be filtered to: the account's keys, then any other key a listed prompt names.
+  const logKeys = [
+    ...keys.map(k => ({ id: k.id, name: k.name })),
+    ...Object.entries(loggedKeyNames).map(([id, name]) => ({ id: Number(id), name })).filter(x => !keys.some(k => k.id === x.id)),
+  ];
   const keyless = keys.length === 0;
   const noKeys = keyless && !error ? (
     <Empty
@@ -553,43 +738,83 @@ function MonitoringPageContent() {
                   </Pane>
                 )}
 
-                {promptLoggingEnabled ? (
-                  <Pane title="Prompt log" sub={`${prompts.length} entries`} ruled flush>
-                    {prompts.length > 0 ? (
-                      <div className="st-table-wrap">
-                        <table className="st-table is-stack sa-log">
-                          <thead>
-                            <tr>
-                              <th>Key</th>
-                              <th>Category</th>
-                              <th>Prompt preview</th>
-                              <th>Model</th>
-                              <th className="is-num">Cost</th>
-                              <th className="is-num">Time</th>
+                {/* One pane whatever the state: stored prompts stay readable and deletable with logging off. Its own
+                    props never change (a revealed pane whose class changes would not be shown again). */}
+                <Pane
+                  title="Prompt log"
+                  sub={prompts.length > 0
+                    ? `${prompts.length.toLocaleString()} ${prompts.length === 1 ? 'entry' : 'entries'}, newest first. Select one to read the whole prompt.`
+                    : undefined}
+                  actions={logKeys.length > 1 || prompts.length > 0 ? (
+                    <>
+                      {logKeys.length > 1 && (
+                        <select
+                          className="st-select sa-log-key"
+                          aria-label="Show the prompts of"
+                          value={promptKeyId ?? ''}
+                          onChange={e => { setPromptNotice(null); setPromptKeyId(e.target.value ? parseInt(e.target.value) : null); }}
+                        >
+                          <option value="">All keys</option>
+                          {logKeys.map(k => <option key={k.id} value={k.id}>{k.name}</option>)}
+                        </select>
+                      )}
+                      {prompts.length > 0 && (
+                        <button type="button" className="st-btn is-sm is-danger" onClick={() => { setPromptNotice(null); setPurgeAsk(true); }}>
+                          Delete all
+                        </button>
+                      )}
+                    </>
+                  ) : undefined}
+                  ruled
+                  flush
+                >
+                  {promptNotice && (
+                    <p className={`sa-log-note is-${promptNotice.tone}`} role="status">{promptNotice.text}</p>
+                  )}
+                  {!promptLoggingEnabled && prompts.length > 0 && (
+                    <p className="sa-log-note">
+                      Prompt logging is off for your account. Prompts already stored stay here until you delete them or their retention ends.
+                    </p>
+                  )}
+                  {prompts.length > 0 ? (
+                    <div className="st-table-wrap">
+                      <table className="st-table is-stack sa-log sa-plog">
+                        <thead>
+                          <tr>
+                            <th>Key</th>
+                            <th>Category</th>
+                            <th>Prompt preview</th>
+                            <th>Model</th>
+                            <th className="is-num">Cost</th>
+                            <th className="is-num">Time</th>
+                            <th><span className="st-sr">Open</span></th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {prompts.map(p => (
+                            // The row opens the prompt for a pointer; the View button does it for the keyboard (its click reaches the row).
+                            <tr key={p.id} onClick={() => { setPromptNotice(null); setOpenPrompt(p); }}>
+                              <td className="sa-c-head" data-label="Key">{p.keyName}</td>
+                              <td className="sa-c-meta" data-label="Category"><CategoryBadge category={p.category} /></td>
+                              <td className="sa-c-wide" data-label="Prompt preview"><p className="sa-prompt">{p.promptPreview}</p></td>
+                              <td className="sa-c-meta" data-label="Model"><ModelName id={p.model} names={names} label={p.providerLabel} /></td>
+                              <td className="sa-c-meta is-num" data-label="Cost">${p.cost}</td>
+                              <td className="sa-c-end is-num is-dim sa-when" data-label="Time" title={new Date(p.timestamp).toLocaleString()}>{when(p.timestamp)}</td>
+                              <td className="sa-c-act">
+                                <button type="button" className="st-btn is-sm" aria-label={`View the whole prompt sent ${when(p.timestamp)} with ${p.keyName}`}>View</button>
+                              </td>
                             </tr>
-                          </thead>
-                          <tbody>
-                            {prompts.map(p => (
-                              <tr key={p.id}>
-                                <td className="sa-c-head" data-label="Key">{p.keyName}</td>
-                                <td className="sa-c-meta" data-label="Category"><CategoryBadge category={p.category} /></td>
-                                <td className="sa-c-wide" data-label="Prompt preview"><p className="sa-prompt" title={p.promptPreview}>{p.promptPreview}</p></td>
-                                <td className="sa-c-meta" data-label="Model"><ModelName id={p.model} names={names} label={p.providerLabel} /></td>
-                                <td className="sa-c-meta is-num" data-label="Cost">${p.cost}</td>
-                                <td className="sa-c-end is-num is-dim sa-when" data-label="Time" title={new Date(p.timestamp).toLocaleString()}>{when(p.timestamp)}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    ) : (
-                      <Empty title="No prompts logged">
-                        Prompts will appear here after requests are made with logging enabled.
-                      </Empty>
-                    )}
-                  </Pane>
-                ) : (
-                  <Pane>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : promptLoggingEnabled ? (
+                    <Empty title="No prompts logged">
+                      {promptKeyId
+                        ? 'No prompts are stored for this key. Choose All keys to see the others.'
+                        : 'Prompts will appear here after requests are made with logging enabled.'}
+                    </Empty>
+                  ) : (
                     <Empty
                       title="Prompt logging is disabled"
                       actions={<button type="button" className="st-btn is-primary" onClick={handleTogglePromptLogging}>Enable prompt logging</button>}
@@ -597,8 +822,46 @@ function MonitoringPageContent() {
                       Enable prompt logging above to record and audit what prompts are being sent through your API keys.
                       Prompts are automatically scrubbed for secrets and encrypted at rest.
                     </Empty>
-                  </Pane>
+                  )}
+                </Pane>
+                {promptCursor && prompts.length > 0 && (
+                  <button type="button" className="st-btn is-block" onClick={loadMorePrompts}>
+                    Load more
+                  </button>
                 )}
+
+                <PromptDialog entry={openPrompt} names={names} onClose={() => setOpenPrompt(null)} onGone={dropPrompt} />
+
+                {(() => {
+                  const keyName = promptKeyId ? logKeys.find(k => k.id === promptKeyId)?.name ?? 'this key' : null;
+                  return (
+                    <Modal
+                      open={purgeAsk}
+                      onClose={() => { if (!purging) setPurgeAsk(false); }}
+                      size="narrow"
+                      title={keyName ? `Delete every logged prompt of ${keyName}?` : 'Delete every logged prompt?'}
+                      footer={(
+                        <>
+                          <button type="button" className="st-btn" onClick={() => setPurgeAsk(false)} disabled={purging}>Cancel</button>
+                          <button type="button" className="st-btn is-danger is-solid" onClick={handlePurgePrompts} disabled={purging}>
+                            {purging ? 'Deleting…' : 'Delete all'}
+                          </button>
+                        </>
+                      )}
+                    >
+                      <div className="st-text sa-purge">
+                        <p>
+                          This removes the stored text of every prompt logged {keyName ? <>with <b>{keyName}</b></> : <>with <b>any of your keys</b></>},
+                          including older ones this page does not list. It cannot be undone.
+                        </p>
+                        <p>
+                          The requests themselves stay in your activity and cost figures.
+                          {promptLoggingEnabled ? ' Prompt logging stays on: this does not change the setting.' : ''}
+                        </p>
+                      </div>
+                    </Modal>
+                  );
+                })()}
               </>
             )}
 

@@ -67,9 +67,12 @@ export default function DataKeysPage() {
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
+  // Keyed on the signed-in user, not on the session object: the session is read again every time the tab comes back
+  // into view, and a new object for the same user must not reload the page (its panes blinked out and back).
+  const userId = session?.user?.id;
   useEffect(() => {
-    if (status === 'authenticated' && session?.user?.id) {
-      apiClient.setUserId(session.user.id);
+    if (status === 'authenticated' && userId) {
+      apiClient.setUserId(userId);
       fetchKeys();
     } else if (status === 'unauthenticated') {
       // Signed out: the tiers come from the plan table (the API's copy needs a session).
@@ -77,7 +80,7 @@ export default function DataKeysPage() {
       setError(null);
       setLoading(false);
     }
-  }, [status, session]);
+  }, [status, userId]);
 
   const fetchKeys = async () => {
     try {

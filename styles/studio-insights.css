@@ -136,6 +136,37 @@
 .st .st-table.sa-log tr.has-why:hover + tr.sa-why-row > td,
 .st .st-table.sa-log tr.has-why:has(+ tr.sa-why-row:hover) > td { background: color-mix(in srgb, var(--lp-fg) 3%, transparent) !important; }
 .st .sa-prompt { margin: 0; max-width: 46ch; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13.5px; line-height: 1.5; color: var(--lp-fg2); overflow-wrap: anywhere; }
+/* Prompt log: a row opens the whole prompt (its View button for the keyboard); the pane's key filter and Delete all. */
+.st .st-table.sa-plog tbody tr { cursor: pointer; }
+.st .st-table.sa-plog td.sa-c-act { width: 1%; white-space: nowrap; text-align: right; }
+.st .st-select.sa-log-key { width: auto; min-width: 150px; max-width: 240px; height: 32px; padding-left: 12px; font-size: 13px; border-radius: 8px; }
+.st .sa-log-note { margin: 0; padding: 12px 22px; font-size: 13.5px; line-height: 1.5; color: var(--lp-fg2); border-bottom: 1px solid var(--lp-line); }
+.st .sa-log-note.is-good { color: var(--lp-good); font-weight: 600; }
+.st .sa-log-note.is-bad { color: var(--lp-bad); font-weight: 600; }
+/* The dialog: the request's facts, then the stored text in a box that scrolls on its own. */
+.st .sa-pfacts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 20px; margin: 0 0 16px; }
+.st .sa-pfacts > div { min-width: 0; }
+.st .sa-pfacts dt { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--lp-fg3); }
+.st .sa-pfacts dd { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: var(--lp-fg); overflow-wrap: anywhere; }
+.st .sa-pbox { border: 1px solid var(--lp-line); border-radius: 12px; background: var(--lp-sunk); overflow: hidden; }
+.st .sa-pbox-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 14px; border-bottom: 1px solid var(--lp-line); font-size: 12.5px; color: var(--lp-fg2); font-variant-numeric: tabular-nums; }
+.st .sa-pfull { margin: 0; padding: 14px; max-height: min(44vh, 440px); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit !important; font-size: 14px; line-height: 1.6; color: var(--lp-fg); background: transparent; border: 0; border-radius: 0; }
+.st .sa-pfull:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: -2px; }
+.st .sa-pnote { margin: 12px 0 0; }
+.st .sa-pfoot-left { margin-right: auto; }
+.st .sa-pfoot-ask { margin-right: auto; align-self: center; font-size: 13.5px; line-height: 1.4; color: var(--lp-fg); }
+.st .sa-retry { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.st .sa-purge p { margin: 0 0 10px; }
+.st .sa-purge p:last-child { margin-bottom: 0; }
+@media (max-width: 760px) {
+  /* On a phone the View button sits on the entry's first line, after its time. */
+  .st .st-table.is-stack.sa-plog td.sa-c-act { order: 1; flex: none; width: auto; margin-left: 10px; }
+  .st .sa-log-note { padding: 12px 16px; }
+  .st .sa-pfacts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st .sa-pfull { max-height: 40vh; }
+  .st .sa-pfoot-ask { flex: 1 1 100%; margin-right: 0; }
+  .st .st-modal-foot .sa-pfoot-left { margin-right: 0; }
+}
 @media (max-width: 760px) {
   .st .st-table.is-stack.sa-log tr { display: flex; flex-wrap: wrap; align-items: center; row-gap: 5px; padding: 13px 16px; }
   .st .st-table.is-stack.sa-log tr::after { content: ''; order: 2; flex-basis: 100%; height: 0; }

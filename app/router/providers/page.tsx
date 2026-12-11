@@ -172,9 +172,12 @@ export default function RouterProvidersPage() {
       .catch(() => setLineup(null));
   }, []);
 
+  // Keyed on the signed-in user, not on the session object: the session is read again every time the tab comes back
+  // into view, and a new object for the same user must not reload the page (its panes blinked out and back).
+  const userId = session?.user?.id;
   useEffect(() => {
-    if (status === 'authenticated' && session?.user?.id) {
-      apiClient.setUserId(session.user.id);
+    if (status === 'authenticated' && userId) {
+      apiClient.setUserId(userId);
       fetchProviderKeys();
       loadSetup();
       void loadEndpoints();
@@ -183,7 +186,7 @@ export default function RouterProvidersPage() {
       setError('User authentication required');
       setLoading(false);
     }
-  }, [status, session]);
+  }, [status, userId]);
 
   // ?add=<provider> (from an error message, an email, Preferences or the router key dialog) opens
   // the dialog for that provider once the keys are known.

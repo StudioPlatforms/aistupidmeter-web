@@ -7,7 +7,7 @@ import RouterLayout from '@/components/RouterLayout';
 import SubscriptionGuard from '@/components/SubscriptionGuard';
 import { apiClient, ApiRequestError, endpointEntryLabel, isEndpointEntry, isModelSource } from '@/lib/api-client';
 import type {
-  UserPreferences, RoutingStrategyId, PreferencesPreview, PreviewCandidate, PreviewChainEntry, PreviewEndpoint, TieBreak,
+  KeysSent, ModelSwitching, UserPreferences, RoutingStrategyId, PreferencesPreview, PreviewCandidate, PreviewChainEntry, PreviewEndpoint, TieBreak,
   ModelSource, EndpointList, ListedHost, ListedChoice, ListedScores,
 } from '@/lib/api-client';
 import { PageHead, Pane, Loader, Note, Tag, ProviderMark, RankList, previewToSnap, useModelNames } from '@/components/studio';
@@ -15,10 +15,11 @@ import { scoreLabel } from '@/components/landing/util';
 import { addKeyHref, providerList, routerProvider } from '@/lib/router-providers';
 import { SCORING_TODAY, fastestQualityCard, scoringOf, tieBreakDesc, tieHint, tiePaneSub, type RouterScoring } from '@/lib/router-scoring';
 import {
-  ADAPTIVE_DEFAULTS, MATCH, NO_FACTS, OWN_RULES_NOTE, PAGE_LEAD, ROUTER_SCORE_V2, STRATEGY_SUB, adaptiveFactsOf, adaptiveOf, conversationLine,
-  hasAdaptive, matchedLine, matchingApplies, scopeNote, splitNote, tieHintAdaptive, toolNamesOf, type AdaptiveFacts,
+  ADAPTIVE_DEFAULTS, MATCH, NO_FACTS, OWN_RULES_NOTE, PAGE_LEAD, ROUTER_SCORE_V2, SAMPLE, STRATEGY_SUB, adaptiveFactsOf, adaptiveOf, conversationResult,
+  defaultSentAs, hasAdaptive, matchedLine, matchingApplies, ownChoices, sendThis, sentAsOptions, sentAsResult, sentRows, splitNote, tieHintAdaptive, toolNamesOf,
+  type AdaptiveFacts,
 } from '@/lib/router-adaptive';
-import { MatchBlock, Rich, SAMPLE_EMPTY, SampleInputs, ScopeControl, SwitchingPane, type SampleState } from '@/components/router/AdaptiveSettings';
+import { MatchBlock, Rich, SAMPLE_EMPTY, SampleInputs, ScopeControl, SentAsInput, SwitchingPane, type SampleState } from '@/components/router/AdaptiveSettings';
 import '@/styles/studio-router.css';
 
 /**
@@ -201,13 +202,16 @@ const plural = (n: number, word: string) => (n ? `${n} ${word}${n === 1 ? '' : '
  */
 function sampleFor(prefs: UserPreferences, prompt: string, sample: SampleState): {
   samplePrompt?: string; sampleHasTools?: boolean; sampleToolNames?: string[];
-  sampleConversationModel?: string | null; sampleTurnKind?: 'new_message' | 'tool_result';
+  sampleConversationModel?: string | null; sampleTurnKind?: 'new_message' | 'tool_result'; sampleModel?: string;
 } {
   if (prefs.modelSource === 'only_endpoints') return {};
   return {
+    // The name the sample request carries (a mode one of the account's keys sent); sent only when it is not `auto`.
+    ...(sample.sentAs ? { sampleModel: sample.sentAs } : {}),
     ...(matchingApplies(prefs) ? { samplePrompt: prompt, sampleHasTools: sample.hasTools, sampleToolNames: sample.hasTools ? toolNamesOf(sample.toolNames) : [] } : {}),
     sampleConversationModel: sample.conversationModel || null,
-    sampleTurnKind: sample.conversationModel ? sample.turnKind : 'new_message',
+    // The turn is asked only under At each new message, where the answer depends on it (SampleInputs).
+    sampleTurnKind: sample.conversationModel && prefs.modelSwitching === 'message' ? sample.turnKind : 'new_message',
   };
 }
 
@@ -282,12 +286,18 @@ function Preferences() {
   const [facts, setFacts] = useState<AdaptiveFacts>(NO_FACTS);
   // The preview's sample request beyond its prompt (A2): tools, and the conversation it continues.
   const [sample, setSample] = useState<SampleState>(SAMPLE_EMPTY);
+  // What each of the account's keys sent in `model` in the last 7 days (API R19; null from an older API): the strategy
+  // pane says which key follows this page and which names its own mode, and the preview can be sent as that mode.
+  const [keysSent, setKeysSent] = useState<KeysSent | null>(null);
+  const sentAsChosen = useRef(false);
   const previewSeq = useRef(0);
   const names = useModelNames();
   const nameOf: NameOf = useCallback(m => names[m] ?? m, [names]);
 
   const loadEndpoints = useCallback(async () => {
-    setEndpoints({ kind: 'loading' });
+    // A list already shown stays while it is read again: dropping to "loading" took the Model source pane away for
+    // the length of the request.
+    setEndpoints(prev => (prev.kind === 'ok' ? prev : { kind: 'loading' }));
     try {
       setEndpoints({ kind: 'ok', list: await apiClient.getEndpoints() });
     } catch (err) {
@@ -351,6 +361,18 @@ function Preferences() {
     return p;
   }, []);
 
+  const loadKeysSent = useCallback(async () => {
+    try {
+      const r = await apiClient.getKeysSent();
+      setKeysSent(r);
+      // The preview starts as the name a tool sent most recently, until the visitor picks one here.
+      const first = defaultSentAs(r);
+      if (first && !sentAsChosen.current) setSample(s => ({ ...s, sentAs: first }));
+    } catch {
+      setKeysSent(null);
+    }
+  }, []);
+
   const load = useCallback(async () => {
     setLoadError(null);
     try {
@@ -361,18 +383,22 @@ function Preferences() {
       // The API advertises Model source by sending it (D45); only then do the account's endpoints matter here.
       if (p.modelSource) void loadEndpoints();
       else setEndpoints({ kind: 'idle' });
+      if (hasAdaptive(p)) void loadKeysSent();
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Could not load your preferences.');
     }
-  }, [readSaved, loadEndpoints]);
+  }, [readSaved, loadEndpoints, loadKeysSent]);
 
+  // Keyed on the signed-in user, not on the session object: the session is read again every time the tab comes back
+  // into view, and a new object for the same user must not reload the page (its panes blinked out and back).
+  const userId = session?.user?.id;
   useEffect(() => {
-    if (status === 'authenticated' && session?.user?.id) {
-      apiClient.setUserId(session.user.id);
+    if (status === 'authenticated' && userId) {
+      apiClient.setUserId(userId);
       load();
       void loadListed();
     }
-  }, [status, session, load, loadListed]);
+  }, [status, userId, load, loadListed]);
 
   // Live preview of the unsaved settings, debounced.
   useEffect(() => {
@@ -405,6 +431,9 @@ function Preferences() {
 
   const dirty = useMemo(() => !!prefs && !!saved && JSON.stringify(norm(prefs)) !== JSON.stringify(norm(saved)), [prefs, saved]);
   const modelNames = useMemo(() => [...candidates].sort((a, b) => b.score - a.score).map(c => c.model), [candidates]);
+  // The models a sample conversation can be on: the ones these settings can use now, best first (the rest have no key,
+  // are excluded or are over a limit, and a conversation could not have been answered by them).
+  const usableModels = useMemo(() => [...candidates].filter(c => c.status === 'eligible').sort((a, b) => b.score - a.score).map(c => c.model), [candidates]);
   // Providers this account has a working key for. Read off the candidates (a model's status is
   // no_key before anything else), so it stays right when a preview finds nothing usable.
   const keyedProviders = useMemo<string[] | null>(() => {
@@ -528,6 +557,13 @@ function Preferences() {
   const strategy = ALL.find(s => s.id === prefs.routingStrategy) || ALL[0];
   // A2 (plan §5.2): the API sent the four settings, so the features apply to this account.
   const a2 = hasAdaptive(saved);
+  // Which strategy each key's requests really use, under the scope and selection shown (unsaved changes included).
+  const scopeNow = prefs.strategyScope === 'all' ? 'all' as const : 'auto' as const;
+  const strategyName = (id: string) => ALL.find(x => x.id === id)?.name ?? id;
+  const sent = a2 ? sentRows(keysSent, scopeNow, prefs.routingStrategy, strategyName) : [];
+  const sentOwn = ownChoices(sent);
+  const sentMore = { names: (keysSent?.keys ?? []).reduce((n, k) => n + (k.moreNames || 0), 0), keys: keysSent?.moreKeys ?? 0 };
+  const sentOptions = a2 ? sentAsOptions(keysSent) : [];
   // M18: the API sent "Same model, cheaper host", so it supports the setting.
   const cheaperHost = !!saved && 'sameModelCheaperHost' in saved;
   const excludedCount = prefs.excludedProviders.length + prefs.excludedModels.length;
@@ -618,7 +654,10 @@ function Preferences() {
             <PreviewPanel preview={preview} previewing={previewing} strategy={strategy} dirty={dirty}
               samplePrompt={samplePrompt} onSamplePrompt={setSamplePrompt} names={names} nameOf={nameOf}
               source={source} fallbackOn={prefs.fallbackEnabled} paused={pausedNow}
-              adaptive={a2 ? { matching: matchingApplies(prefs), sample, onSample: setSample, models: modelNames, scoring } : null} />
+              adaptive={a2 ? {
+                matching: matchingApplies(prefs), sample, onSample: setSample, models: usableModels, scoring, switching: prefs.modelSwitching ?? 'conversation',
+                sentOptions, onSentAs: v => { sentAsChosen.current = true; setSample({ ...sample, sentAs: v }); }, strategyName,
+              } : null} />
           </aside>
 
           <div className="sr-pmain">
@@ -649,6 +688,11 @@ function Preferences() {
                   </Note>
                 </div>
               )}
+              {/* A2: which requests follow this page, and what each key sends, said before the choice it governs
+                  (it sat under the cards, where a tool that names its own mode went unnoticed). */}
+              {a2 && (
+                <ScopeControl value={scopeNow} rows={sent} more={sentMore} nameOf={nameOf} onChange={v => set({ strategyScope: v })} />
+              )}
               {GROUPS.map(g => (
                 <div key={g.title} className="sr-group">
                   <h3 className="sr-group-t">{g.title}</h3>
@@ -671,6 +715,8 @@ function Preferences() {
                           <span className="st-card-d">{s.desc}</span>
                           {!only && <span className="sr-strat-basis">Ranks on: {s.basis}</span>}
                           <span className="sr-strat-id">Per request: <code>{s.modelId}</code></span>
+                          {/* A key that names this mode itself uses it whatever is selected on the page. */}
+                          {sentOwn[s.id]?.length ? <span className="sr-strat-own">{sendThis(sentOwn[s.id])}</span> : null}
                         </button>
                       );
                     })}
@@ -686,11 +732,6 @@ function Preferences() {
                         tieBreak={prefs.tieBreak ?? 'cheaper'} onChange={on => set({ requestMatching: on })} />)}
                 </div>
               ))}
-              {/* A2: which requests follow this page, under the cards. */}
-              {a2 && (
-                <ScopeControl value={prefs.strategyScope === 'all' ? 'all' : 'auto'} note={scopeNote(prefs.strategyScope === 'all' ? 'all' : 'auto', facts.routedLast7d)}
-                  onChange={v => set({ strategyScope: v })} />
-              )}
             </Pane>
 
             {/* A2: Model switching, after Routing strategy; hidden under Only my endpoints (the line above says why). */}
@@ -1308,9 +1349,14 @@ function PreviewPanel({ preview, previewing, strategy, dirty, samplePrompt, onSa
   /**
    * A2 (plan §5.2), null without its settings: whether Match each request applies to requests sent as auto (the sample
    * box shows then, not only for the old Match each request strategy), the sample request beyond its prompt, the models
-   * a conversation can continue on, and how the router scores (the score label under v2).
+   * a conversation can continue on (the usable ones), how the router scores (the score label under v2), and the page's
+   * Model switching, which the sample conversation is tried under.
    */
-  adaptive: { matching: boolean; sample: SampleState; onSample: (s: SampleState) => void; models: string[]; scoring: RouterScoring } | null;
+  adaptive: {
+    matching: boolean; sample: SampleState; onSample: (s: SampleState) => void; models: string[]; scoring: RouterScoring; switching: ModelSwitching;
+    /** API R19: the names the preview can be sent as (empty: not asked), the choice, and a strategy's name by its id. */
+    sentOptions: Array<{ value: string; name: string; strategy: string | null; keys: string[] }>; onSentAs: (v: string) => void; strategyName: (id: string) => string;
+  } | null;
 }) {
   const only = source === 'only_endpoints';
   // A2: the conversation inputs whenever Model switching can act on the preview (not under Only my endpoints).
@@ -1342,6 +1388,10 @@ function PreviewPanel({ preview, previewing, strategy, dirty, samplePrompt, onSa
       tone="accent"
       reveal={false}
     >
+      {/* API R19: when one of the account's keys names its own mode, the preview can be sent as that name. */}
+      {showConversation && adaptive && (
+        <SentAsInput value={adaptive.sample.sentAs ?? ''} options={adaptive.sentOptions} onChange={adaptive.onSentAs} />
+      )}
       {showPrompt && (
         <div className="st-field sr-sample">
           <label className="st-field-label" htmlFor="rp-sample">Try a request</label>
@@ -1352,7 +1402,8 @@ function PreviewPanel({ preview, previewing, strategy, dirty, samplePrompt, onSa
       )}
       {adaptive && (showPrompt || showConversation) && (
         <SampleInputs value={adaptive.sample} onChange={adaptive.onSample} showMatch={showPrompt} showConversation={showConversation}
-          models={adaptive.models} nameOf={nameOf} />
+          models={adaptive.models} nameOf={nameOf} switching={adaptive.switching}
+          firstChoice={preview?.ok && !isEndpointEntry(preview.primary) ? preview.primary.model : null} />
       )}
       {!preview ? (
         <>
@@ -1377,10 +1428,34 @@ function PreviewPanel({ preview, previewing, strategy, dirty, samplePrompt, onSa
         <>
           <div aria-live="polite">
             {adaptive ? (() => {
-              // A2: the benchmark Match each request chose, and what Model switching does in the sample's conversation.
+              // A2: the benchmark Match each request chose, and what Model switching does with the sample's conversation:
+              // where this request goes, said first, since the order below is the one a new conversation gets.
               const matched = matchedLine(preview.details);
-              const conv = conversationLine(preview.details?.conversation, nameOf);
-              return <>{matched && <p className="sr-rule">{matched}</p>}{conv && <p className="sr-rule">{conv}</p>}</>;
+              // No single first choice to name under a traffic split (each new conversation draws its model) or with an endpoint first.
+              const oneFirst = !isEndpointEntry(preview.primary) && !(preview.details?.split && preview.details.split.length > 0);
+              const conv = conversationResult(preview.details?.conversation,
+                { mode: adaptive.switching, turnKind: adaptive.sample.turnKind, firstChoice: oneFirst ? preview.primary.model : null }, nameOf);
+              // API R19: a sample sent under a mode's name, and which of the two chose its strategy.
+              const named = adaptive.sentOptions.find(o => o.value && o.value === preview.details?.sentAs)?.strategy ?? null;
+              const sentAs = sentAsResult(preview.details, { named, selected: strategy.id }, adaptive.strategyName);
+              return (
+                <>
+                  {sentAs && (
+                    <div className="sr-result">
+                      <b>{sentAs.headline}</b>
+                      {sentAs.detail && <p><Rich text={sentAs.detail} /></p>}
+                    </div>
+                  )}
+                  {matched && <p className="sr-rule">{matched}</p>}
+                  {conv && (
+                    <div className="sr-result">
+                      <b>{conv.headline}</b>
+                      {conv.detail && <p>{conv.detail}</p>}
+                    </div>
+                  )}
+                  {conv && <p className="st-label sr-chain-label">{SAMPLE.chainLabel}</p>}
+                </>
+              );
             })() : preview.details?.taskRule && (
               <p className="sr-rule">This request reads as a <b>{preview.details.taskRule}</b>, so it uses <b>{ALL.find(s => s.id === preview.details?.effectiveStrategy)?.name || preview.details.effectiveStrategy}</b>.</p>
             )}

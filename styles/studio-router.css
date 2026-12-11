@@ -369,9 +369,27 @@
 .st .sr-match.is-inert .st-toggle { cursor: not-allowed; }
 .st .sr-match.is-inert .st-toggle > span { opacity: .6; }
 .st .sr-match-off { margin-top: 14px; }
-.st .sr-scope { display: grid; gap: 10px; justify-items: start; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--lp-line); }
+.st .sr-scope { display: grid; gap: 10px; justify-items: start; margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--lp-line); }
 .st .sr-scope > .st-label { margin: 0; }
 .st .sr-scope p { margin: 0; max-width: 78ch; }
+/* What the account's keys send (API R19), under the scope control: grouped by what the requests do with the strategy
+   selected below. The group the selection does not reach carries the accent rule. */
+.st .sr-sent { justify-self: stretch; display: grid; gap: 10px; margin-top: 6px; }
+.st .sr-sent > .st-label { margin: 0; }
+.st .sr-sent ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.st .sr-sent-group { display: grid; gap: 7px; padding: 12px 14px 12px 15px; border: 1px solid var(--lp-line); border-left: 3px solid var(--lp-line2); border-radius: 12px; background: var(--lp-card); }
+.st .sr-sent-group.is-own { border-left-color: var(--lp-accent); }
+.st .sr-sent-t { font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--lp-fg); }
+.st .sr-sent-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 13.5px; line-height: 1.5; color: var(--lp-fg2); }
+.st .sr-sent-what { min-width: 0; overflow-wrap: anywhere; }
+.st .sr-sent-what b { font-weight: 600; color: var(--lp-fg); }
+.st .sr-sent-row small { font-size: 12.5px; color: var(--lp-fg3); }
+.st .sr-scope .sr-sent-note { max-width: 86ch; font-size: 12.5px; line-height: 1.55; color: var(--lp-fg3); }
+.st .sr-sent-more { margin: 0; font-size: 12.5px; color: var(--lp-fg3); }
+.st .sr-strat-own { display: inline-flex; align-self: flex-start; margin-top: 2px; padding: 2px 8px; border-radius: 999px; background: var(--lp-accent-bg); font-size: 12px; font-weight: 600; line-height: 1.5; color: var(--lp-accent); overflow-wrap: anywhere; }
+.st .sr-sample-sent { margin-bottom: 12px; }
+.st .sr-sample-sent .st-hint { margin: 6px 0 0; }
+.st .sr-result p code { font-size: 12px; }
 .st .sr-switch .sr-src-txt b .st-tag { margin-left: 4px; vertical-align: 2px; }
 .st .sr-switch-cost { display: grid; gap: 10px; }
 .st .sr-switch-cost p { margin: 0; }
@@ -380,6 +398,15 @@
 .st .sr-sample-more { display: grid; gap: 12px; margin: -4px 0 16px; }
 .st .sr-sample-conv { display: grid; gap: 12px; }
 .st .sr-sample-tools b { font-size: 13.5px; }
+/* The sample conversation: two-way choices that fill the pane's width (their labels wrap inside), and the answer. */
+.st .st-seg.sr-seg2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; border-radius: 12px; }
+.st .st-seg.sr-seg2 button { height: auto; min-height: 34px; padding: 6px 10px; border-radius: 9px; white-space: normal; line-height: 1.25; text-align: center; }
+.st .st-seg.sr-seg2 button:disabled { opacity: .45; cursor: not-allowed; }
+.st .sr-sample-conv .st-hint { margin: 6px 0 0; }
+.st .sr-result { margin: 0 0 14px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--lp-accent) 30%, var(--lp-line)); border-radius: 12px; background: color-mix(in srgb, var(--lp-accent-bg) 55%, var(--lp-card)); }
+.st .sr-result b { display: block; font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--lp-fg); overflow-wrap: anywhere; }
+.st .sr-result p { margin: 4px 0 0; font-size: 13px; line-height: 1.55; color: var(--lp-fg2); overflow-wrap: anywhere; }
+.st .sr-chain-label { margin: 0 0 8px; }
 .st .sr-score-note { margin-top: 10px; }
 @media (max-width: 760px) {
   .st .sr-match { padding: 12px 14px; }

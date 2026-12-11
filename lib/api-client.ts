@@ -320,11 +320,41 @@ export interface PreviewDetails {
   requestKind?: 'tools_code' | 'tools' | 'long_session' | 'planning' | 'code' | 'general' | null;
   /** The rule's words as the routing reason gives them ("the request offers tools"), or null. */
   matchPhrase?: string | null;
-  /** Where the previewed strategy came from (always the preferences, for a preview). */
+  /**
+   * Where the previewed strategy came from: 'preferences' (this page), or from API R19 'request' when the sample
+   * request names a mode (sampleModel) and the scope lets the request choose.
+   */
   strategySource?: string;
+  /** API R19: the name the sample request was sent as, echoed when the preview gave one. */
+  sentAs?: string;
   /** What Model switching does with the previewed request in a conversation; only when the preview sent a conversation model. */
   conversation?: PreviewConversation;
 }
+
+/** API R19: one name a key's answered requests carried in `model` in the last 7 days. */
+export interface SentName {
+  /** "auto", a routing mode ("auto-cheapest"), or a model id. */
+  model: string;
+  /** auto: this page's strategy routes it. mode: the mode it names does, unless the scope is Every routed request. model: goes to that model. */
+  kind: 'auto' | 'mode' | 'model' | (string & {});
+  /** The strategy a mode names; null for auto and for a model id. */
+  strategy: string | null;
+  requests: number;
+  lastAt: string;
+  /** The model that answered most of them. */
+  answeredBy: string | null;
+}
+/** API R19: what one of the account's own keys sent. */
+export interface KeySent {
+  keyId: number;
+  keyName: string;
+  requests: number;
+  lastAt: string;
+  sent: SentName[];
+  /** Other names it sent, not listed. */
+  moreNames: number;
+}
+export interface KeysSent { days: number; keys: KeySent[]; moreKeys: number }
 
 /** The previewed request continuing a conversation (A2): the gate's event, the models, why, and the API's reason clause. */
 export interface PreviewConversation {
@@ -1022,6 +1052,31 @@ export interface PromptAuditEntry {
   timestamp: string;
 }
 
+/** One logged prompt in full (API R18): the list's row with the whole stored text. */
+export interface PromptDetail {
+  id: number;
+  keyId: number;
+  keyName: string;
+  department: string | null;
+  /** False when the stored text could not be opened; `prompt` is then empty. */
+  readable: boolean;
+  /** The stored text: the request's last user message, with secrets removed before it was saved. */
+  prompt: string;
+  characters: number;
+  /** The message was longer than the logging limit (256 KB) and only its start was stored. */
+  truncated: boolean;
+  category: string | null;
+  language: string | null;
+  complexity: string | null;
+  model: string;
+  provider: string;
+  providerLabel?: string;
+  tokensIn: number;
+  tokensOut: number;
+  cost: string;
+  timestamp: string;
+}
+
 export interface EfficiencyMetrics {
   keyId: number;
   keyName: string;
@@ -1515,8 +1570,15 @@ class ApiClient {
     samplePrompt?: string; sampleHasTools?: boolean;
     /** From the API's A2 release: the sample request's tool names, the conversation it continues and its last message. */
     sampleToolNames?: string[]; sampleConversationModel?: string | null; sampleTurnKind?: 'new_message' | 'tool_result';
+    /** From API R19: the name the sample request carries in `model` ("auto" or a routing mode), as a tool would send it. */
+    sampleModel?: string;
   }): Promise<PreferencesPreview> {
     return this.request('/api/router/preferences/preview', { method: 'POST', body: JSON.stringify(prefs) });
+  }
+
+  /** What each of the account's own keys sent in `model` in the last 7 days (API R19). */
+  async getKeysSent(): Promise<KeysSent> {
+    return this.request('/api/router/preferences/keys-sent');
   }
 
   async getAvailableModels(): Promise<{
@@ -1579,6 +1641,11 @@ class ApiClient {
     if (opts?.keyId) params.set('keyId', String(opts.keyId));
     if (opts?.category) params.set('category', opts.category);
     return this.request(`/api/router/monitoring/prompts?${params}`);
+  }
+
+  /** One logged prompt in full. A 404 (ApiRequestError.status) when it is gone: deleted, or older than the plan shows. */
+  async getPrompt(requestId: number): Promise<PromptDetail> {
+    return this.request(`/api/router/monitoring/prompts/${requestId}`);
   }
 
   async getPromptCategories(): Promise<{

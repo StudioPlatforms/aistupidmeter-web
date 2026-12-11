@@ -148,15 +148,18 @@ export default function RouterAnalyticsPage() {
   const names = useModelNames();
 
   const access = useCapability('routing-analytics');
+  // Keyed on the signed-in user, not on the session object: the session is read again every time the tab comes back
+  // into view, and a new object for the same user must not reload the page (its panes blinked out and back).
+  const userId = session?.user?.id;
   useEffect(() => {
-    if (status === 'authenticated' && session?.user?.id && access.allowed) {
-      apiClient.setUserId(session.user.id);
+    if (status === 'authenticated' && userId && access.allowed) {
+      apiClient.setUserId(userId);
       fetchAnalytics();
     } else if (status === 'unauthenticated') {
       setError('User authentication required');
       setLoading(false);
     }
-  }, [status, session, timeRange, access.allowed]);
+  }, [status, userId, timeRange, access.allowed]);
 
   const fetchAnalytics = async () => {
     try {

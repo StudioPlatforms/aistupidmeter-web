@@ -125,8 +125,8 @@ function RouterDashboardContent() {
     // Routing — keys, providers and this dashboard — is part of every plan, Free included
     // (lib/capabilities REQUIRED_PLAN.routing). This page used to show Free accounts a sales
     // overlay instead, while the same accounts could create keys and route.
-    if (status === 'authenticated' && session?.user?.id) {
-      apiClient.setUserId(session.user.id);
+    if (status === 'authenticated' && userId) {
+      apiClient.setUserId(userId);
       setCheckingSubscription(false);
       fetchDashboardData();
     } else if (status === 'unauthenticated') {
@@ -134,7 +134,7 @@ function RouterDashboardContent() {
       setLoading(false);
       setCheckingSubscription(false);
     }
-  }, [status, session, searchParams]);
+  }, [status, userId, searchParams]);
 
   const fetchDashboardData = async () => {
     try {
