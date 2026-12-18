@@ -1229,6 +1229,12 @@ export default function DocsPage() {
                   </p>
                   <CodeBlock samples={SANDBOX_SAMPLES} />
                   <p className="st-text">
+                    No account yet? Use the public sandbox key <C>aism_public_sandbox</C>. Every request made with it runs in sandbox mode, with or
+                    without the header: the real routing decision and a mock answer, with nothing called, spent or logged. It works on{' '}
+                    <C>POST /v1/chat/completions</C> only (streaming and tools included), routes by the default preferences, and allows 30 requests
+                    a minute and 300 an hour from one address. Real routing needs a paid plan, your own key and your own provider keys.
+                  </p>
+                  <p className="st-text">
                     <C>X-ASL-Sandbox-Simulate</C> makes a sandbox request fail the way a real one can, so your error handling can be tested:{' '}
                     <C>rate_limited</C>, <C>allowance_exhausted</C>, <C>insufficient_quota</C>, <C>provider_key_rejected</C>, <C>model_unavailable</C>,{' '}
                     <C>server_error</C>, or <C>fallback</C> (the primary fails and the next model answers, as shown in <C>X-AISM-Reasoning</C>).

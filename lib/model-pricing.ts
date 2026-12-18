@@ -42,6 +42,8 @@ export function getModelPricing(modelName: string, provider: string): ModelPrice
     // GPT-6.1 Sol (2026-09-29) is spelled with a dot, so 'gpt-6-sol' does not catch it.
     // GPT-6.2 (2026-11-17), the API's rows: without them both fell to the generic gpt-6 branch below and showed
     // Astra's $10/$50 (Sol 5x its price). Read again on developers.openai.com/api/docs/pricing on 2026-12-04.
+    // GPT-6.3 Astra (2026-12-11): GPT-6.2 Astra's list price (developers.openai.com, read 2026-12-15).
+    if (name.includes('gpt-6.3-astra')) return { input: 8, output: 40 };
     if (name.includes('gpt-6.2-astra')) return { input: 8, output: 40 };
     if (name.includes('gpt-6.2-sol')) return { input: 2, output: 10 };
     if (name.includes('gpt-6.1-sol')) return { input: 2, output: 10 };
@@ -141,7 +143,7 @@ export function getModelPricing(modelName: string, provider: string): ModelPrice
   }
 
   if (prov === 'glm') {
-    if (name.includes('5.3') || name.includes('5.2') || name.includes('5.1')) return { input: 1.40, output: 4.40 };
+    if (name.includes('5.4') || name.includes('5.3') || name.includes('5.2') || name.includes('5.1')) return { input: 1.40, output: 4.40 };
     if (name.includes('4.7') || name.includes('4.6')) return { input: 0.60, output: 2.20 };
     return { input: 1.40, output: 4.40 };
   }
